@@ -1,0 +1,82 @@
+import pandas as pd
+
+from component.scripts.pairing import MatchingRules, pair
+
+METRE = 1 / 111_320
+
+
+def test_pairs_each_plot_with_its_nearest_suitable_shot():
+    plots = plot_table(plot())
+    shots = shot_table(shot(north=150, rh91=10), shot(north=50, rh91=20), shot(north=250, rh91=30))
+
+    pairs = pair(plots, shots)
+
+    assert pairs['rh91'].tolist() == [20]
+    assert 49 < pairs['distance'].iloc[0] < 51
+
+
+def test_drops_plots_without_a_shot_within_the_distance():
+    pairs = pair(plot_table(plot()), shot_table(shot(north=250)))
+
+    assert pairs.empty
+
+
+def test_skips_shots_whose_ground_elevation_differs_by_more_than_the_limit():
+    shots = shot_table(shot(north=20, elevation=103, rh91=1), shot(north=100, elevation=101.5, rh91=2))
+
+    pairs = pair(plot_table(plot(elevation=100)), shots)
+
+    assert pairs['rh91'].tolist() == [2]
+
+
+def test_ignores_elevation_when_no_limit_is_set():
+    shots = shot_table(shot(north=20, elevation=150, rh91=1))
+
+    pairs = pair(plot_table(plot(elevation=100)), shots, MatchingRules(max_elevation_difference=None))
+
+    assert pairs['rh91'].tolist() == [1]
+
+
+def test_skips_shots_with_loss_between_plot_and_shot_years_at_either_site():
+    shots = shot_table(
+        shot(north=10, year=2022, loss=2021, rh91=1),
+        shot(north=20, year=2022, loss=2010, rh91=2),
+    )
+
+    pairs = pair(plot_table(plot(year=2019)), shots)
+
+    assert pairs['rh91'].tolist() == [2]
+
+
+def test_loss_at_the_plot_between_years_excludes_every_shot_after_it():
+    shots = shot_table(shot(north=10, year=2022), shot(north=20, year=2019))
+
+    pairs = pair(plot_table(plot(year=2019, loss=2020)), shots)
+
+    assert pairs['shot_year'].tolist() == [2019]
+
+
+def test_shots_outside_the_forest_mask_are_not_paired():
+    shots = shot_table(shot(north=10, forest=False, rh91=1), shot(north=30, rh91=2))
+
+    pairs = pair(plot_table(plot()), shots)
+
+    assert pairs['rh91'].tolist() == [2]
+
+
+def plot(north=0, year=2020, elevation=100.0, loss=0, forest=True):
+    return {'plot_id': 'P1', 'longitude': -60.0, 'latitude': -22.0 + north * METRE, 'year': year, 'value': 50.0,
+            'plot_elevation': elevation, 'plot_loss': loss, 'plot_forest': forest}
+
+
+def shot(north=0, year=2020, elevation=100.0, loss=0, forest=True, rh91=10.0):
+    return {'longitude': -60.0, 'latitude': -22.0 + north * METRE, 'year': year, 'rh5': -1.0, 'rh45': 4.0,
+            'rh91': rh91, 'shot_elevation': elevation, 'shot_loss': loss, 'shot_forest': forest}
+
+
+def plot_table(*rows):
+    return pd.DataFrame(rows)
+
+
+def shot_table(*rows):
+    return pd.DataFrame(rows)

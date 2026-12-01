@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=61.2", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gedi-calibration"
+version = "0.1.0"
+description = "Calibrate GEDI with field plots (Bullock et al. 2023) and map biomass from OlmoEarth embeddings"
+requires-python = ">=3.12"
+dependencies = [
+    "pysepal>=4.3",
+    "solara",
+    "ipyleaflet",
+    "earthaccess>=0.19",
+    "h5py>=3.11",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "geopandas>=1.0",
+    "shapely>=2.0",
+    "pyproj>=3.6",
+    "rasterio>=1.4",
+    "scikit-learn>=1.5",
+    "zarr>=3.1",
+    "obstore>=0.8",
+    "matplotlib>=3.9",
+    "pillow",
+]
+
+[project.scripts]
+gedi-shots = "component.scripts.extract:main"
+
+[project.optional-dependencies]
+dev = [
+    "pre-commit>=2.18.0",
+    "commitizen",
+    "pytest",
+    "pytest-cov",
+    "black",
+    "ruff",
+]
+
+[tool.setuptools.packages.find]
+include = ["component*"]
+
+[tool.setuptools.package-data]
+"component.message" = ["*/*.json"]
+
+[tool.commitizen]
+version = "0.1.0"
+update_changelog_on_bump = true
+changelog_file = "CHANGELOG.md"
+changelog_incremental = true
+version_files = [
+    "pyproject.toml:version",
+]
+
+[tool.pytest.ini_options]
+addopts = [
+    "--import-mode=importlib",
+]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+fix = true
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "RUF"]
+ignore = ["E501", "F403"]
+
+[tool.black]
+line-length = 120
+skip-string-normalization = true

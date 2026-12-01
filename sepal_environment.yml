@@ -1,0 +1,15 @@
+name: gedi-calibration
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - numpy
+  - pandas
+  - pyarrow
+  - geopandas
+  - rasterio
+  - pyproj
+  - h5py
+  - pip:
+      - -e .
