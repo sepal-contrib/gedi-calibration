@@ -43,7 +43,7 @@
     "title": "2. GEDI shots",
     "description": "GEDI L2A/L2B Version 3 from the LP DAAC, and L4A Version 2.1 from ORNL DAAC. Only what the method uses is read, and each granule read is cached, so an interrupted extraction resumes where it stopped.",
     "login": {
-      "description": "GEDI is read from NASA with an [Earthdata login](https://urs.earthdata.nasa.gov). It is kept in `~/.netrc`.",
+      "description": "GEDI is read from NASA with an <a href=\"https://urs.earthdata.nasa.gov\" target=\"_blank\" rel=\"noopener\">Earthdata login</a>. It is kept in `~/.netrc`.",
       "username": "Earthdata username",
       "password": "Earthdata password",
       "save": "Save login",
