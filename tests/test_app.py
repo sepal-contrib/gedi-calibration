@@ -19,3 +19,13 @@ def test_app_renders_without_a_sepal_session():
         return box
 
     assert asyncio.run(render()) is not None
+
+
+def test_example_plots_ship_with_the_app_and_load():
+    from component.parameter import EXAMPLE_PLOTS
+    from component.scripts import pipeline
+
+    columns = pipeline.guess_columns(pipeline.read_columns(str(EXAMPLE_PLOTS)))
+    plots = pipeline.read_plots(str(EXAMPLE_PLOTS), columns)
+
+    assert len(plots) == 292

@@ -10,6 +10,7 @@ from pysepal.solara.notifications import use_notifications
 
 from component.message import msg
 from component.model.state_manager import app_state
+from component.parameter import EXAMPLE_COUNTRY, EXAMPLE_PLOTS
 from component.scripts import pipeline
 from component.widget import layers
 from component.widget.task import use_step_task
@@ -67,6 +68,8 @@ def PlotsSection(sepal_map):
         solara.Text(msg('plots.file'), style='font-size: 0.8rem; opacity: 0.7')
         FileInputComponent(label=msg('plots.file'), extensions=['.csv'], value=app_state.plots_path,
                            filesystem=filesystem, initial_folder=str(Path.home()))
+        solara.Button(msg('plots.example'), icon_name='mdi-table-arrow-down', text=True, small=True,
+                      on_click=use_example, style='align-self: flex-start')
         with solara.Row(gap='8px', style='flex-wrap: wrap'):
             if names and columns is not None:
                 for name in ('longitude', 'latitude', 'value', 'year', 'plot_id'):
@@ -81,6 +84,12 @@ def PlotsSection(sepal_map):
             if plots is not None:
                 solara.Markdown(msg('plots.summary', count=len(plots), zero=int((plots['value'] == 0).sum()),
                                     mean=f"{plots['value'].mean():.1f}"))
+
+
+def use_example():
+    app_state.plots_path.value = str(EXAMPLE_PLOTS)
+    app_state.country.value = EXAMPLE_COUNTRY
+    app_state.region_path.value = ''
 
 
 @solara.component

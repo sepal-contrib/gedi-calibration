@@ -22,6 +22,7 @@
     "title": "1. Plots",
     "description": "A CSV of field plots: coordinates in degrees, biomass in Mg/ha, and the year each was measured. The region bounds the GEDI shots read and the footprints sampled.",
     "file": "Plot table (CSV)",
+    "example": "Use example plots (synthetic, Paraguay)",
     "columns": {
       "longitude": "Longitude",
       "latitude": "Latitude",
