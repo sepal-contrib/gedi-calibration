@@ -14,4 +14,4 @@ TRANSFORMS = ['NONE', 'SQRT', 'LOG']
 QUALITY_FLAGS = ['rel3', 'rel2']
 EXTRAPOLATIONS = ['drop', 'clamp', 'keep']
 PANEL_WIDTH = 460
-REPO_URL = ''
+REPO_URL = 'https://github.com/sepal-contrib/gedi-calibration'
