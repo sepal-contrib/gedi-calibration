@@ -1,6 +1,6 @@
 import solara
 
-from component.parameter import DEFAULT_COUNTRY, DEFAULT_MAP_BOUNDS, SAMPLE_GRANULES, WORK_DIR
+from component.parameter import DEFAULT_COUNTRY, DEFAULT_MAP_BOUNDS, SAMPLE_GRANULES, SHOT_STORE, WORK_DIR
 from component.scripts import pipeline
 from component.scripts.geostatistics import ModelSettings
 from component.scripts.model import BULLOCK_MODEL
@@ -30,6 +30,9 @@ class AppState:
         self.workers = solara.reactive(4)
         self.earthdata_login = solara.reactive(pipeline.has_earthdata_login())
         self.extraction = solara.reactive(None)
+        self.shot_store = solara.reactive(SHOT_STORE)
+        self.shot_store_public = solara.reactive(False)
+        self.pulled = solara.reactive(0)
 
         self.rules = solara.reactive(MatchingRules())
         self.spec = solara.reactive(BULLOCK_MODEL)

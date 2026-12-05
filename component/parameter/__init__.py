@@ -8,6 +8,8 @@ DEFAULT_COUNTRY = 'PRY'
 #: Shipped with the app, outside the file picker's reach when the app is installed outside home.
 EXAMPLE_PLOTS = Path(__file__).resolve().parents[2] / 'data' / 'synthetic_paraguay_nfi_plots.csv'
 EXAMPLE_COUNTRY = 'PRY'
+#: Where shots extracted in AWS us-west-2 are pulled from (s3://bucket/prefix); a deployment can preset it.
+SHOT_STORE = os.environ.get('GEDI_SHOT_STORE', '')
 #: Granules whose light fields footprints are drawn from: each crosses a country with thousands of shots.
 SAMPLE_GRANULES = 100
 DEFAULT_MAP_BOUNDS = (-60.60, -22.10, -60.50, -22.00)

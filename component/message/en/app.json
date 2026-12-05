@@ -61,6 +61,15 @@
     "power_beams": "Power beams only",
     "night": "Night shots only",
     "filter_note": "SEPAL's defaults: the rel3 quality flag, sensitivity ≥ 0.95 and leaf-on shots, the last two from Pascual et al. Bullock used the quality flag only: choose rel2 (Version 2's flag) and clear both. These filters apply when shots are loaded, so changing them needs no new extraction.",
+    "store": {
+      "description": "Or pull shots already extracted next to NASA's archive, with `gedi-shots`, from an S3 bucket. The app then reads from NASA only the granules missing from them.",
+      "url": "Shot store (s3://bucket/prefix)",
+      "public": "Public bucket",
+      "pull": "Pull shots",
+      "pulling": "Pulling shots from {store}",
+      "pulled": "{count} granule files pulled",
+      "failed": "The shots could not be pulled: {error}"
+    },
     "read_l2b": "Read L2B",
     "read_l4a": "Read L4A",
     "workers": "Workers",

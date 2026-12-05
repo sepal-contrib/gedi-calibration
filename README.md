@@ -53,7 +53,9 @@ runs:
 
    Give `run` the same plots, region and products as the app (L4A on, L2B off by default, `--l2b` and `--no-l4a` to
    change that), so it fills the caches the app looks in. Rerunning it reads only the granules not yet cached.
-2. In SEPAL, with AWS credentials that may read the bucket (`~/.aws/credentials`, or `--anonymous` for a public one):
+2. In SEPAL, with AWS credentials that may read the bucket (`~/.aws/credentials`, or none for a public one), enter
+   `s3://<bucket>/gedi-shots` under **GEDI shots** in the app and click **Pull shots**, ticking **Public bucket** for
+   a public one. Setting `GEDI_SHOT_STORE` presets the address. Or, from a terminal:
 
    ```bash
    ~/venvs/gedi-calibration/bin/pip install -e ~/gedi-calibration-app                 # once, for gedi-shots

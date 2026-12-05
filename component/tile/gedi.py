@@ -7,8 +7,8 @@ from pysepal.solara.notifications import use_notifications
 
 from component.message import msg
 from component.model.state_manager import app_state
-from component.parameter import QUALITY_FLAGS
-from component.scripts import pipeline
+from component.parameter import QUALITY_FLAGS, WORK_DIR
+from component.scripts import pipeline, shot_store
 from component.widget.granules import run_granules
 from component.widget.task import use_step_task
 
@@ -20,6 +20,7 @@ def GediSection():
             if not app_state.earthdata_login.value:
                 EarthdataLogin()
         ShotFilterForm()
+        ShotStore()
         Extraction()
 
 
@@ -78,13 +79,41 @@ def ShotFilterForm():
 
 
 @solara.component
+def ShotStore():
+    notifications = use_notifications()
+    store = app_state.shot_store.value.strip()
+
+    async def pull(request):
+        remote, anonymous = request
+        with notifications.track(msg('gedi.store.pulling', store=remote)):
+            try:
+                copied = await asyncio.to_thread(shot_store.pull, remote, WORK_DIR / 'shots', anonymous)
+            except Exception as error:
+                raise RuntimeError(msg('gedi.store.failed', error=error)) from error
+        notifications.success(msg('gedi.store.pulled', count=copied))
+        return copied
+
+    def pulled(_):
+        app_state.pulled.value += 1
+        app_state.set_calibration(None)
+
+    _, button = use_step_task(pull, pulled, lambda task: task((store, app_state.shot_store_public.value)))
+    solara.Markdown(msg('gedi.store.description'))
+    with solara.Row(gap='8px', style='align-items: center'):
+        solara.InputText(msg('gedi.store.url'), value=app_state.shot_store, style='flex: 1')
+        solara.Checkbox(label=msg('gedi.store.public'), value=app_state.shot_store_public)
+    TaskButtonComponent(label=msg('gedi.store.pull'), **button, external_busy='://' not in store,
+                        small=True, block=True)
+
+
+@solara.component
 def Extraction():
     notifications = use_notifications()
     plots = app_state.plots.value
     near_dir, sample_dir = app_state.near_dir, app_state.sample_dir
     cached = solara.use_memo(lambda: (pipeline.cached_granules(near_dir) if near_dir else 0,
                                       pipeline.cached_granules(sample_dir) if sample_dir else 0),
-                             [str(near_dir), str(sample_dir), app_state.extraction.value])
+                             [str(near_dir), str(sample_dir), app_state.extraction.value, app_state.pulled.value])
 
     async def extract(request):
         with notifications.track(msg('gedi.extracting')) as task:
