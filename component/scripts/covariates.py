@@ -7,6 +7,7 @@ value at a point is the mean over a disc the size of a one-hectare plot, as Hunk
 import hashlib
 import json
 import math
+import tempfile
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,7 +23,9 @@ CCI_URL = ('https://dap.ceda.ac.uk/neodc/esacci/biomass/data/agb/maps/v7.0/geoti
            '{tile}_ESACCI-BIOMASS-L4-AGB-MERGED-100m-{year}-fv7.0.tif')
 CCI_YEARS = [2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2012, 2011, 2010, 2009, 2008, 2007, 2006, 2005]
 CCI_TILE_DEGREES = 10
-GLAD_URL = 'https://gladxfer.umd.edu/Potapov/Forest_height_2019/Forest_height_2019_{region}.tif'
+L4B_URL = ('https://data.ornldaac.earthdata.nasa.gov/protected/gedi/GEDI_L4B_Gridded_Biomass_V2_1/data/'
+           'GEDI04_B_MW019MW223_02_002_02_R01000M_MU.tif')
+GLAD_URL ='https://gladxfer.umd.edu/Potapov/Forest_height_2019/Forest_height_2019_{region}.tif'
 GLAD_REGIONS = ('AUS', 'NAFR', 'NAM', 'NASIA', 'SAFR', 'SAM', 'SASIA')
 # GLAD codes water, snow and ice, and no data as 101-103, above heights of 0-60 m.
 GLAD_MAX_HEIGHT = 100
@@ -32,13 +35,17 @@ METRES_PER_DEGREE = 111_320
 # Points are read in groups whose centres share a block of this many pixels on a side.
 BLOCK = 2048
 CROP_ROWS = 1024
-# Reading a cropped region's rows in order, GDAL fetches up to this many bytes in one request.
-REMOTE_ENV = {**GDAL_ENV, 'CPL_VSIL_CURL_CHUNK_SIZE': str(10 * 2 ** 20)}
+# Reading a cropped region's rows in order, GDAL fetches up to this many bytes in one request. NASA's protected files
+# redirect to the Earthdata login, which GDAL answers from ~/.netrc, keeping the session cookie it is given.
+EARTHDATA_COOKIES = str(Path(tempfile.gettempdir()) / 'gedi_calibration_earthdata_cookies.txt')
+REMOTE_ENV = {**GDAL_ENV, 'CPL_VSIL_CURL_CHUNK_SIZE': str(10 * 2 ** 20), 'GDAL_HTTP_NETRC': 'YES',
+              'GDAL_HTTP_COOKIEFILE': EARTHDATA_COOKIES, 'GDAL_HTTP_COOKIEJAR': EARTHDATA_COOKIES}
 
 
 @dataclass(frozen=True)
 class Source:
-    """A covariate map: ESA CCI Biomass v7 of a year (Mg/ha), GLAD forest height 2019 (m), or a GeoTIFF's first band."""
+    """A covariate map: ESA CCI Biomass v7 of a year (Mg/ha), GEDI L4B gridded biomass 2019-2023 (Mg/ha), GLAD forest
+    height 2019 (m), or a GeoTIFF's first band."""
     kind: str
     year: int = None
     path: str = None
@@ -47,9 +54,16 @@ class Source:
     def valid_max(self):
         return GLAD_MAX_HEIGHT if self.kind == 'glad' else None
 
+    @property
+    def valid_min(self):
+        """L4B marks cells without enough footprints -9999."""
+        return 0 if self.kind == 'l4b' else None
+
     def describe(self):
         if self.kind == 'cci':
             return f'ESA CCI Biomass v7.0, {self.year}'
+        if self.kind == 'l4b':
+            return 'GEDI L4B gridded biomass V2.1, 2019-2023'
         return 'GLAD GEDI-Landsat forest height 2019' if self.kind == 'glad' else self.path
 
 
@@ -61,9 +75,14 @@ def local_raster(source, bounds, directory):
     digest = hashlib.sha1(json.dumps([source.kind, source.year, [round(b, 6) for b in bounds]]).encode()).hexdigest()
     path = Path(directory) / f'{source.kind}_{digest[:12]}.tif'
     if not path.exists():
-        urls = cci_tiles(bounds, source.year) if source.kind == 'cci' else [glad_region(bounds)]
-        crop(urls, bounds, path)
+        crop(_urls(source, bounds), bounds, path)
     return path
+
+
+def _urls(source, bounds):
+    if source.kind == 'cci':
+        return cci_tiles(bounds, source.year)
+    return [L4B_URL] if source.kind == 'l4b' else [glad_region(bounds)]
 
 
 def cci_tiles(bounds, year):
@@ -90,8 +109,9 @@ def glad_region(bounds):
 
 
 def crop(urls, bounds, path):
-    """The box cut from maps on one grid, such as a product's tiles, written to `path`. Unreadable maps are skipped,
-    as a product leaves out tiles of open sea; where none covers, the crop holds no data."""
+    """The (west, south, east, north) box, in degrees, cut from maps on one grid, such as a product's tiles, written to
+    `path` on that grid. Unreadable maps are skipped, as a product leaves out tiles of open sea; where none covers, the
+    crop holds no data."""
     with rasterio.Env(**REMOTE_ENV):
         sources = [raster for raster in map(_opened, urls) if raster is not None]
         if not sources:
@@ -103,9 +123,9 @@ def crop(urls, bounds, path):
                 raster.close()
 
 
-def values_at(path, lon, lat, radius=PLOT_RADIUS, valid_max=None):
+def values_at(path, lon, lat, radius=PLOT_RADIUS, valid_max=None, valid_min=None):
     """The raster's mean over a disc of `radius` metres around each point, or its value at the point for radius 0;
-    NaN where it holds no valid value. Values above `valid_max` are codes, not measurements."""
+    NaN where it holds no valid value. Values above `valid_max` or below `valid_min` are codes, not measurements."""
     lon, lat = np.asarray(lon, dtype=float), np.asarray(lat, dtype=float)
     offsets = _disc(radius)
     samples = np.full((len(lon), len(offsets)), np.nan)
@@ -114,7 +134,7 @@ def values_at(path, lon, lat, radius=PLOT_RADIUS, valid_max=None):
         blocks = (rows[:, 0] // BLOCK) * (raster.width // BLOCK + 1) + cols[:, 0] // BLOCK
         for block in np.unique(blocks):
             group = np.flatnonzero(blocks == block)
-            samples[group] = _read_group(raster, rows[group], cols[group], valid_max)
+            samples[group] = _read_group(raster, rows[group], cols[group], valid_max, valid_min)
     with warnings.catch_warnings():
         warnings.simplefilter('ignore', RuntimeWarning)
         return np.nanmean(samples, axis=1) if len(lon) else np.array([])
@@ -130,6 +150,9 @@ def _opened(url):
 def _write_crop(sources, bounds, path):
     first = sources[0]
     grid = first.transform
+    if not first.crs.is_geographic:
+        from rasterio.warp import transform_bounds
+        bounds = transform_bounds('EPSG:4326', first.crs, *bounds, densify_pts=21)
     west, south, east, north = bounds
     col0, row0 = math.floor((west - grid.c) / grid.a), math.floor((north - grid.f) / grid.e)
     width, height = math.ceil((east - grid.c) / grid.a) - col0, math.ceil((south - grid.f) / grid.e) - row0
@@ -183,7 +206,7 @@ def _pixels(raster, lon, lat, offsets):
     return np.floor(rows).astype(np.int64), np.floor(cols).astype(np.int64)
 
 
-def _read_group(raster, rows, cols, valid_max):
+def _read_group(raster, rows, cols, valid_max, valid_min=None):
     inside = (rows >= 0) & (rows < raster.height) & (cols >= 0) & (cols < raster.width)
     values = np.full(rows.shape, np.nan)
     if not inside.any():
@@ -194,5 +217,7 @@ def _read_group(raster, rows, cols, valid_max):
     data = data.astype(float).filled(np.nan)
     if valid_max is not None:
         data[data > valid_max] = np.nan
+    if valid_min is not None:
+        data[data < valid_min] = np.nan
     values[inside] = data[rows[inside] - row0, cols[inside] - col0]
     return values

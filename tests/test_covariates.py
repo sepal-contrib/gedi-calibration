@@ -27,6 +27,20 @@ def test_codes_above_the_valid_range_and_nodata_are_not_values(tmp_path):
     assert np.isnan(values[:2]).all() and np.isfinite(values[2])
 
 
+def test_l4b_cells_without_enough_footprints_are_not_values_even_when_the_file_names_no_nodata(tmp_path):
+    path = tmp_path / 'l4b.tif'
+    values = np.full((10, 10), 80, dtype='float32')
+    values[:, :5] = -9999
+    with rasterio.open(path, 'w', driver='GTiff', dtype='float32', count=1, width=10, height=10, crs='EPSG:4326',
+                       transform=from_origin(10.0, 1.0, PIXEL, PIXEL)) as out:
+        out.write(values, 1)
+    l4b = covariates.Source('l4b')
+
+    read = covariates.values_at(path, [10.002, 10.008], [0.995, 0.995], radius=0, valid_min=l4b.valid_min)
+
+    assert np.isnan(read[0]) and read[1] == 80
+
+
 def test_points_outside_the_raster_have_no_value(tmp_path):
     path = column_raster(tmp_path)
 
@@ -52,6 +66,21 @@ def test_a_crop_joins_tiles_on_one_grid_and_skips_missing_ones(tmp_path):
     assert covariates.values_at(path, [10.7505, 11.2505], [0.5, 0.5], radius=0).tolist() == [750, 1250]
     with rasterio.open(path) as crop:
         assert (crop.bounds.left, crop.bounds.right) == pytest.approx((10.5, 11.5))
+
+
+def test_a_crop_of_a_projected_map_covers_the_box_given_in_degrees(tmp_path):
+    source = tmp_path / 'ease.tif'
+    values = np.tile(np.arange(1000, dtype='float32'), (1000, 1))
+    with rasterio.open(source, 'w', driver='GTiff', dtype='float32', count=1, width=1000, height=1000, crs='EPSG:6933',
+                       transform=from_origin(0, 1_000_000, 1000, 1000), nodata=-9999) as out:
+        out.write(values, 1)
+    path = tmp_path / 'crop.tif'
+
+    covariates.crop([str(source)], (1.0, 1.0, 2.0, 2.0), path)
+
+    with rasterio.open(path) as crop:
+        assert crop.crs == 'EPSG:6933' and crop.width < 200
+    assert covariates.values_at(path, [1.5], [1.5], radius=0) == covariates.values_at(source, [1.5], [1.5], radius=0)
 
 
 def test_a_crop_of_no_readable_map_fails(tmp_path):

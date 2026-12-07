@@ -128,8 +128,9 @@ def fit(request, stop=None):
                for name, source in settings.sources().items()}
     plots = request.plots[['plot_id', 'longitude', 'latitude', 'value']].copy()
     for name, path in rasters.items():
+        source = settings.sources()[name]
         plots[name] = covariates.values_at(path, plots['longitude'], plots['latitude'],
-                                           valid_max=settings.sources()[name].valid_max)
+                                           valid_max=source.valid_max, valid_min=source.valid_min)
     complete = plots[list(COVARIATES)].notna().all(axis=1)
     plots = plots[complete].reset_index(drop=True)
     plots['holdout'] = _held_out(len(plots), settings.holdout, settings.seed)
@@ -160,7 +161,8 @@ def estimate(fitted, request, stop=None):
     lon, lat = _projected(points['x'], points['y'], inverse=True)
     sources = fitted.request.settings.sources()
     for name, path in fitted.rasters.items():
-        points[name] = covariates.values_at(path, lon, lat, valid_max=sources[name].valid_max)
+        points[name] = covariates.values_at(path, lon, lat, valid_max=sources[name].valid_max,
+                                            valid_min=sources[name].valid_min)
     keep = points[list(COVARIATES)].notna().all(axis=1).to_numpy()
     if request.forest_mask:
         with np.errstate(invalid='ignore'):

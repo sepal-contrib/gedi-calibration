@@ -97,7 +97,7 @@ The right panel holds one section per step. Changing a setting clears every resu
 5. **Map.** Trains a random forest from embeddings to footprint biomass, validated by withholding 10 km blocks, then
    predicts the box you set, which can be the current map view. One prediction covers at most 2,500 km².
 6. **Area estimates.** Hunka et al.'s (2025) geostatistical model, an alternative to steps 2-5 that needs only the
-   plots and region. The square root of the plots' biomass is fitted to covariate maps, ESA CCI Biomass v7 (2005-2012, 2015-2024) and GLAD's
+   plots and region. The square root of the plots' biomass is fitted to covariate maps, ESA CCI Biomass v7 (2005-2012, 2015-2024) or GEDI L4B 1 km gridded biomass (2019-2023, read with the Earthdata login), and GLAD's
    GEDI-Landsat forest height 2019 by default, with the intercept and each coefficient varying in space as Matérn
    fields, by R-INLA. `component/scripts/gmb.R` follows Hunka & May's notebooks for Mexico
    ([doi:10.5281/zenodo.14003423](https://doi.org/10.5281/zenodo.14003423), Apache 2.0). A share of the plots is held

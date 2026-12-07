@@ -73,12 +73,14 @@ def ModelForm():
             default = geostatistics.DEFAULT_BIOMASS if name == 'biomass' else geostatistics.DEFAULT_HEIGHT
             source = Source('file', path=value) if value else default
         else:
-            source = Source('cci', year=value)
+            source = value
         update(**{name: source})
 
+    maps = {Source('l4b').describe(): Source('l4b'), **{(s := Source('cci', year=y)).describe(): s for y in CCI_YEARS}}
     solara.Markdown(msg('geostatistics.covariates_note'))
-    solara.Select(msg('geostatistics.cci_year'), values=CCI_YEARS, disabled=settings.biomass.kind == 'file',
-                  value=settings.biomass.year or 2020, on_value=lambda v: set_source('biomass', 'cci', v))
+    solara.Select(msg('geostatistics.biomass_map'), values=list(maps), disabled=settings.biomass.kind == 'file',
+                  value=settings.biomass.describe() if settings.biomass.kind != 'file' else None,
+                  on_value=lambda v: set_source('biomass', 'map', maps[v]))
     solara.Markdown(msg('geostatistics.sources', biomass=settings.biomass.describe(),
                         height=settings.height.describe()))
     for name in ('biomass', 'height'):
