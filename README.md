@@ -108,6 +108,11 @@ The right panel holds one section per step. Changing a setting clears every resu
 7. **Export.** Writes pairs, footprints (GeoPackage and CSV) and the settings and diagnostics. The footprints CSV's
    `x`, `y` and `value` columns load into SEPAL as training points.
 
+**Storage**, in the menu, shows what the app keeps under its work folder and clears it by kind. Caches hold public
+data (GEDI shots, covariate crops, boundaries) and only save time; **Clear outputs** deletes the files derived from the
+plots (pairs, footprints, maps, area estimates and the area model's inputs), as between users of one account, and
+leaves other files in the output folder alone.
+
 ## Code
 
 | Path | Contents |

@@ -34,6 +34,7 @@ class AppState:
         self.shot_store = solara.reactive(SHOT_STORE)
         self.shot_store_public = solara.reactive(False)
         self.pulled = solara.reactive(0)
+        self.disk_changed = solara.reactive(0)
 
         self.rules = solara.reactive(MatchingRules())
         self.spec = solara.reactive(BULLOCK_MODEL)

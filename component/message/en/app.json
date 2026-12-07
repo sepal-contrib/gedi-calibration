@@ -5,6 +5,7 @@
   "steps": {
     "diagnostics": "Diagnostics",
     "about": "About",
+    "storage": "Storage",
     "close": "Close"
   },
   "panel": {
@@ -246,5 +247,44 @@
   "granules": {
     "progress": "{done} of {total} granules read",
     "progress_failing": "{done} of {total} granules read, {failed} failed. First failure, {granule}: {error}"
+  },
+  "storage": {
+    "intro": "The app keeps its files under `{folder}`. Caches hold public data and only save time: a cleared cache is read again when next needed. Outputs hold the plots' biomass, so clear them before another person uses this account.",
+    "caches": "Caches",
+    "outputs": "Outputs",
+    "outputs_note": "The files the app wrote to the output folder (`{folder}`) and the area model's working files. Other files in that folder are left alone.",
+    "usage": "{size} · {items} · {date}",
+    "item": "{count} item",
+    "items": "{count} items",
+    "clear": "Clear",
+    "clear_outputs": "Clear outputs",
+    "confirm": "Delete",
+    "cancel": "Cancel",
+    "kinds": {
+      "shots_near": {
+        "name": "GEDI shots near plots",
+        "description": "One folder per set of plots. Rebuilt by Extract or Pull shots, which can take hours."
+      },
+      "shots_sample": {
+        "name": "GEDI shots sampled for footprints",
+        "description": "One folder per region. Rebuilt by Extract."
+      },
+      "covariates": {
+        "name": "Covariate maps",
+        "description": "CCI, L4B and GLAD maps cropped to each region. Rebuilt in minutes by Area estimates."
+      },
+      "boundaries": {
+        "name": "Country boundaries",
+        "description": "Natural Earth files. Downloaded again on next use."
+      },
+      "unused": {
+        "name": "Unused shot folders",
+        "description": "Left by earlier versions of the app, which no longer reads them."
+      },
+      "outputs": {
+        "name": "Outputs from the plots",
+        "description": "Pairs, footprints, calibration record, biomass maps and area estimates."
+      }
+    }
   }
 }

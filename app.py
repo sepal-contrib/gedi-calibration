@@ -32,6 +32,7 @@ from component.tile.gedi import GediSection
 from component.tile.geostatistics import GeostatisticsSection
 from component.tile.mapping import MapSection
 from component.tile.plots import PlotsSection
+from component.tile.storage import StorageView
 from component.widget import layers
 
 setup_solara_server(extra_asset_locations=[])
@@ -64,6 +65,8 @@ def GediCalibrationApp():
             {'id': 'diagnostics', 'name': msg('steps.diagnostics'), 'icon': 'mdi-chart-scatter-plot',
              'display': 'dialog', 'content': DiagnosticsView(), 'width': 900,
              'actions': [{'label': msg('steps.close'), 'close': True}]},
+            {'id': 'storage', 'name': msg('steps.storage'), 'icon': 'mdi-database-outline', 'display': 'dialog',
+             'content': StorageView(), 'width': 760, 'actions': [{'label': msg('steps.close'), 'close': True}]},
             {'id': 'about', 'name': msg('steps.about'), 'icon': 'mdi-information-outline', 'display': 'dialog',
              'content': AboutView(), 'width': 760, 'actions': [{'label': msg('steps.close'), 'close': True}]},
         ],

@@ -113,7 +113,8 @@ def Extraction():
     near_dir, sample_dir = app_state.near_dir, app_state.sample_dir
     cached = solara.use_memo(lambda: (pipeline.cached_granules(near_dir) if near_dir else 0,
                                       pipeline.cached_granules(sample_dir) if sample_dir else 0),
-                             [str(near_dir), str(sample_dir), app_state.extraction.value, app_state.pulled.value])
+                             [str(near_dir), str(sample_dir), app_state.extraction.value, app_state.pulled.value,
+                              app_state.disk_changed.value])
 
     async def extract(request):
         with notifications.track(msg('gedi.extracting')) as task:
