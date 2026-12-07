@@ -19,6 +19,7 @@ class MatchingRules:
     forest_mask: str = None                     # raster path or URL; both plot and shot in its forest
     same_patch: bool = False                    # plot and shot in one patch of forest, or of non-forest (Bullock)
     patch_cover: float = 30.0                   # Hansen 2000 tree cover (%) counted as forest, without a mask
+    one_to_one: bool = True                     # each shot paired with at most one plot, the nearest
 
 
 def shots_near(plots, shots, radius):
@@ -41,7 +42,8 @@ def with_site(frame, prefix, forest_mask=None):
 
 def pair(plots, shots, rules=MatchingRules()):
     """Each plot with the nearest shot meeting every rule: plot columns, then the shot's columns prefixed `shot_`
-    where they clash, and `distance` in metres. Plots without one are left out.
+    where they clash, and `distance` in metres. Plots without one are left out. One to one, a shot nearest to several
+    plots goes to the closest, and the others take their next nearest.
 
     Plots carry longitude, latitude, year, plot_elevation, plot_loss and plot_forest; shots carry longitude,
     latitude, year, shot_elevation, shot_loss and shot_forest (see `with_site`)."""
@@ -72,12 +74,25 @@ def pair(plots, shots, rules=MatchingRules()):
         eligible[kept] = sites.same_patch(
             candidates['plot'].to_numpy()[kept], _xy(plot_rows)[kept], plot_year, _xy(shot_rows)[kept],
             rules.max_distance, rules.patch_cover, rules.forest_mask)
-    nearest = candidates[eligible].sort_values(['plot', 'distance']).drop_duplicates('plot')
+    kept = candidates[eligible]
+    nearest = _one_to_one(kept) if rules.one_to_one else kept.sort_values(['plot', 'distance']).drop_duplicates('plot')
+    nearest = nearest.sort_values('plot')
     return pd.concat([
         plots.iloc[nearest['plot']].reset_index(drop=True),
         shots.iloc[nearest['shot']].add_prefix('shot_').rename(columns=_unprefixed(shots)).reset_index(drop=True),
         nearest[['distance']].reset_index(drop=True),
     ], axis=1)
+
+
+def _one_to_one(candidates):
+    """Candidates taken shortest first, each kept unless its plot or its shot is already paired."""
+    paired_plots, paired_shots, kept = set(), set(), []
+    for row in candidates.sort_values('distance', kind='stable').itertuples():
+        if row.plot not in paired_plots and row.shot not in paired_shots:
+            paired_plots.add(row.plot)
+            paired_shots.add(row.shot)
+            kept.append(row.Index)
+    return candidates.loc[kept]
 
 
 def _unprefixed(shots):

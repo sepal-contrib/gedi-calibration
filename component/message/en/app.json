@@ -96,6 +96,7 @@
     "elevation_rule": "Elevation rule",
     "max_elevation": "Within (m)",
     "undisturbed": "No Hansen forest loss between plot and shot years",
+    "one_to_one": "Each shot paired with one plot at most, the nearest",
     "forest_mask": "Forest mask (optional raster)",
     "same_patch": "Plot and shot in the same forest or non-forest patch",
     "patch_cover": "Forest from tree cover (%)",

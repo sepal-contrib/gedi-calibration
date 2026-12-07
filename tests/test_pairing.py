@@ -66,6 +66,24 @@ def test_shots_outside_the_forest_mask_are_not_paired():
     assert pairs['rh91'].tolist() == [2]
 
 
+def test_a_shot_goes_to_its_nearest_plot_and_the_other_plot_takes_its_next_shot():
+    plots = plot_table(plot(plot_id='A', north=0), plot(plot_id='B', north=60))
+    shots = shot_table(shot(north=40, rh91=1), shot(north=-50, rh91=2))
+
+    pairs = pair(plots, shots)
+
+    assert dict(zip(pairs['plot_id'], pairs['rh91'])) == {'B': 1, 'A': 2}
+
+
+def test_without_one_to_one_matching_plots_may_share_a_shot():
+    plots = plot_table(plot(plot_id='A', north=0), plot(plot_id='B', north=60))
+    shots = shot_table(shot(north=40, rh91=1), shot(north=-50, rh91=2))
+
+    pairs = pair(plots, shots, MatchingRules(one_to_one=False))
+
+    assert dict(zip(pairs['plot_id'], pairs['rh91'])) == {'A': 1, 'B': 1}
+
+
 def test_with_the_patch_rule_the_nearest_shot_in_the_plots_patch_is_paired(monkeypatch):
     shots = shot_table(shot(north=10, rh91=1), shot(north=40, rh91=2))
     in_patch = {-22.0 + 40 * METRE}
@@ -97,8 +115,8 @@ def test_a_plot_outside_forest_pairs_only_within_its_own_patch_of_non_forest():
     assert sites.connected(forest, (0, 0), [(0, 1), (1, 1), (0, 3)]).tolist() == [True, False, False]
 
 
-def plot(north=0, year=2020, elevation=100.0, loss=0, forest=True):
-    return {'plot_id': 'P1', 'longitude': -60.0, 'latitude': -22.0 + north * METRE, 'year': year, 'value': 50.0,
+def plot(north=0, year=2020, elevation=100.0, loss=0, forest=True, plot_id='P1'):
+    return {'plot_id': plot_id,'longitude': -60.0, 'latitude': -22.0 + north * METRE, 'year': year, 'value': 50.0,
             'plot_elevation': elevation, 'plot_loss': loss, 'plot_forest': forest}
 
 

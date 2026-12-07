@@ -74,6 +74,8 @@ def MatchingForm():
                               on_value=lambda v: update(max_elevation_difference=v), style='max-width: 110px')
     solara.Checkbox(label=msg('calibration.undisturbed'), value=rules.undisturbed,
                     on_value=lambda v: update(undisturbed=v))
+    solara.Checkbox(label=msg('calibration.one_to_one'), value=rules.one_to_one,
+                    on_value=lambda v: update(one_to_one=v))
     solara.Text(msg('calibration.forest_mask'), style='font-size: 0.8rem; opacity: 0.7')
     FileInputComponent(label=msg('calibration.forest_mask'), extensions=['.tif', '.tiff', '.vrt'],
                        value=rules.forest_mask or '', on_value=lambda v: update(forest_mask=v or None),
