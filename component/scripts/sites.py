@@ -9,9 +9,16 @@ import pandas as pd
 import rasterio
 
 DEM_URL = 'https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif'
-HANSEN_URL = ('https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/'
-              'Hansen_GFC-2025-v1.13_lossyear_{tile}.tif')
+HANSEN_LAYER_URL = ('https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/'
+                    'Hansen_GFC-2025-v1.13_{layer}_{tile}.tif')
+HANSEN_URL = HANSEN_LAYER_URL.replace('{layer}', 'lossyear')
 LOSS_YEAR_BASE = 2000
+#: Forest beyond the pairing distance read around a plot, so a patch reaching back toward the plot through a short
+#: detour still counts as one; connections farther out are not seen.
+PATCH_MARGIN = 500
+EIGHT_CONNECTED = np.ones((3, 3), dtype=int)
+STRIP_READING = {'GDAL_CACHEMAX': 512, 'CPL_VSIL_CURL_CHUNK_SIZE': 2 ** 20, 'VSI_CACHE': True,
+                 'VSI_CACHE_SIZE': 2 ** 28}
 
 GDAL_ENV = {'GDAL_DISABLE_READDIR_ON_OPEN': 'EMPTY_DIR', 'CPL_VSIL_CURL_ALLOWED_EXTENSIONS': '.tif', 'GDAL_HTTP_MAX_RETRY': '3'}
 
@@ -45,6 +52,102 @@ def disturbed(plot_year, shot_year, plot_loss, shot_loss):
     def within(loss):
         return (loss > 0) & (loss >= start) & (loss <= end)
     return within(plot_loss) | within(shot_loss)
+
+
+def same_patch(plot, plot_xy, plot_year, shot_xy, radius, min_cover, forest_mask=None):
+    """For each candidate pair, whether plot and shot lie in one 8-connected forest patch, as Bullock et al. require.
+
+    `plot` numbers the candidates' plots, `plot_xy` and `shot_xy` are their (longitude, latitude) rows. Forest is the
+    forest mask above 0 where one is given; otherwise Hansen tree cover in 2000 at or above `min_cover` percent, less
+    the loss recorded before the plot's year. It is read in a window `radius` + `PATCH_MARGIN` metres around each
+    plot."""
+    plot = np.asarray(plot)
+    result = np.zeros(len(plot), dtype=bool)
+    first = {index: np.flatnonzero(plot == index)[0] for index in np.unique(plot)}
+    # Hansen tiles are stored in one-row strips: plots taken north to south share the cached rows of their neighbours.
+    order = sorted(first, key=lambda index: -plot_xy[first[index]][1])
+    with rasterio.Env(**GDAL_ENV, **STRIP_READING), _Rasters() as rasters:
+        for index in order:
+            rows = np.flatnonzero(plot == index)
+            lon, lat = plot_xy[rows[0]]
+            half = radius + PATCH_MARGIN
+            if forest_mask:
+                forest, transform, crs = _mask_window(rasters, forest_mask, lon, lat, half)
+            else:
+                forest, transform, crs = _hansen_forest(rasters, lon, lat, half, plot_year[rows[0]], min_cover)
+            result[rows] = connected(forest, _pixels(transform, crs, [(lon, lat)])[0],
+                                     _pixels(transform, crs, shot_xy[rows]))
+    return result
+
+
+def connected(forest, start, ends):
+    """Whether each (row, col) of `ends` lies in the 8-connected forest patch holding `start`; False off the array."""
+    from scipy import ndimage
+    labels, _ = ndimage.label(forest, structure=EIGHT_CONNECTED)
+
+    def label(row, col):
+        inside = 0 <= row < labels.shape[0] and 0 <= col < labels.shape[1]
+        return labels[row, col] if inside else 0
+    patch = label(*start)
+    return np.array([patch != 0 and label(*end) == patch for end in ends], dtype=bool)
+
+
+def _hansen_forest(rasters, lon, lat, half, year, min_cover):
+    from rasterio.merge import merge
+    bounds = _degree_bounds(lon, lat, half)
+    cover, transform = merge(rasters.tiles('treecover2000', bounds), bounds=bounds)
+    loss, _ = merge(rasters.tiles('lossyear', bounds), bounds=bounds)
+    lost = (loss[0] > 0) & (loss[0].astype(int) + LOSS_YEAR_BASE < year)
+    return (cover[0] >= min_cover) & ~lost, transform, 'EPSG:4326'
+
+
+def _mask_window(rasters, path, lon, lat, half):
+    from rasterio.windows import from_bounds
+    raster = rasters.open(path)
+    (x,), (y,) = _in_crs([lon], [lat], raster.crs)
+    size = half if raster.crs.is_projected else half / 111_320
+    window = from_bounds(x - size, y - size, x + size, y + size, raster.transform).round_offsets().round_lengths()
+    values = raster.read(1, window=window, boundless=True, masked=True)
+    return values.filled(0) > 0, raster.window_transform(window), raster.crs
+
+
+def _pixels(transform, crs, xy):
+    from rasterio.transform import rowcol
+    xy = np.asarray(xy, dtype=float)
+    xs, ys = _in_crs(xy[:, 0], xy[:, 1], crs)
+    rows, cols = rowcol(transform, xs, ys)
+    return list(zip(np.atleast_1d(rows), np.atleast_1d(cols)))
+
+
+def _degree_bounds(lon, lat, metres):
+    dlat = metres / 111_320
+    dlon = metres / (111_320 * max(math.cos(math.radians(lat)), 0.01))
+    return (lon - dlon, lat - dlat, lon + dlon, lat + dlat)
+
+
+class _Rasters:
+    """Rasters opened once per call, closed together."""
+
+    def __init__(self):
+        self._open = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        for raster in self._open.values():
+            raster.close()
+
+    def open(self, path):
+        if path not in self._open:
+            self._open[path] = rasterio.open(path)
+        return self._open[path]
+
+    def tiles(self, layer, bounds):
+        west, south, east, north = bounds
+        corners = {_hansen_tile(x, y) for x in (west, east) for y in (south, north)}
+        urls = sorted(url.replace('_lossyear_', f'_{layer}_') for url in corners)
+        return [self.open('/vsicurl/' + url) for url in urls]
 
 
 def _sampled(lon, lat, tile_url, nodata):

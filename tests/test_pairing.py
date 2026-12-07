@@ -1,5 +1,7 @@
+import numpy as np
 import pandas as pd
 
+from component.scripts import sites
 from component.scripts.pairing import MatchingRules, pair
 
 METRE = 1 / 111_320
@@ -62,6 +64,33 @@ def test_shots_outside_the_forest_mask_are_not_paired():
     pairs = pair(plot_table(plot()), shots)
 
     assert pairs['rh91'].tolist() == [2]
+
+
+def test_with_the_patch_rule_the_nearest_shot_in_the_plots_patch_is_paired(monkeypatch):
+    shots = shot_table(shot(north=10, rh91=1), shot(north=40, rh91=2))
+    in_patch = {-22.0 + 40 * METRE}
+    monkeypatch.setattr(sites, 'same_patch', lambda plot, plot_xy, year, shot_xy, *rules: np.array(
+        [lat in in_patch for lat in shot_xy[:, 1]]))
+
+    pairs = pair(plot_table(plot()), shots, MatchingRules(same_patch=True))
+
+    assert pairs['rh91'].tolist() == [2]
+
+
+def test_a_patch_holds_the_forest_pixels_joined_by_an_edge_or_a_corner():
+    forest = np.array([
+        [1, 1, 0, 0, 0],
+        [0, 0, 1, 0, 1],
+        [0, 0, 0, 0, 1],
+    ], dtype=bool)
+
+    assert sites.connected(forest, (0, 0), [(1, 2), (1, 4), (2, 4), (5, 5)]).tolist() == [True, False, False, False]
+
+
+def test_a_plot_outside_forest_is_in_no_patch():
+    forest = np.array([[0, 1], [1, 1]], dtype=bool)
+
+    assert sites.connected(forest, (0, 0), [(1, 1)]).tolist() == [False]
 
 
 def plot(north=0, year=2020, elevation=100.0, loss=0, forest=True):

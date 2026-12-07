@@ -78,6 +78,14 @@ def MatchingForm():
     FileInputComponent(label=msg('calibration.forest_mask'), extensions=['.tif', '.tiff', '.vrt'],
                        value=rules.forest_mask or '', on_value=lambda v: update(forest_mask=v or None),
                        filesystem=filesystem, initial_folder=str(Path.home()))
+    with solara.Row(gap='8px', style='align-items: center; flex-wrap: wrap'):
+        solara.Checkbox(label=msg('calibration.same_patch'), value=rules.same_patch,
+                        on_value=lambda v: update(same_patch=v))
+        if rules.same_patch and not rules.forest_mask:
+            solara.InputFloat(msg('calibration.patch_cover'), value=rules.patch_cover,
+                              on_value=lambda v: update(patch_cover=v), style='max-width: 170px')
+    if rules.same_patch:
+        solara.Markdown(msg('calibration.patch_note'))
 
 
 @solara.component

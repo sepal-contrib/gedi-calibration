@@ -17,6 +17,8 @@ class MatchingRules:
     max_elevation_difference: float = 2.0       # metres between GLO-30 at plot and shot; None to ignore
     undisturbed: bool = True                    # no Hansen loss between the plot's and the shot's year
     forest_mask: str = None                     # raster path or URL; both plot and shot in its forest
+    same_patch: bool = False                    # plot and shot in one connected forest patch (Bullock et al.)
+    patch_cover: float = 30.0                   # Hansen 2000 tree cover (%) counted as forest, without a mask
 
 
 def shots_near(plots, shots, radius):
@@ -64,6 +66,12 @@ def pair(plots, shots, rules=MatchingRules()):
         plot_year = plot_rows['year'].fillna(FIRST_LOSS_YEAR).to_numpy()
         eligible &= ~sites.disturbed(plot_year, shot_rows['year'].to_numpy(),
                                      plot_rows['plot_loss'].to_numpy(), shot_rows['shot_loss'].to_numpy())
+    if rules.same_patch and eligible.any():
+        kept = np.flatnonzero(eligible)
+        plot_year = plot_rows['year'].fillna(FIRST_LOSS_YEAR).to_numpy()[kept]
+        eligible[kept] = sites.same_patch(
+            candidates['plot'].to_numpy()[kept], _xy(plot_rows)[kept], plot_year, _xy(shot_rows)[kept],
+            rules.max_distance, rules.patch_cover, rules.forest_mask)
     nearest = candidates[eligible].sort_values(['plot', 'distance']).drop_duplicates('plot')
     return pd.concat([
         plots.iloc[nearest['plot']].reset_index(drop=True),
@@ -81,6 +89,10 @@ def _unprefixed(shots):
 
 def _empty_pairs(plots, shots):
     return pd.concat([plots.iloc[:0], shots.iloc[:0].add_prefix('shot_').rename(columns=_unprefixed(shots))], axis=1)
+
+
+def _xy(frame):
+    return frame[['longitude', 'latitude']].to_numpy()
 
 
 def _radians(frame):
