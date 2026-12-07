@@ -17,7 +17,7 @@ class MatchingRules:
     max_elevation_difference: float = 2.0       # metres between GLO-30 at plot and shot; None to ignore
     undisturbed: bool = True                    # no Hansen loss between the plot's and the shot's year
     forest_mask: str = None                     # raster path or URL; both plot and shot in its forest
-    same_patch: bool = False                    # plot and shot in one connected forest patch (Bullock et al.)
+    same_patch: bool = False                    # plot and shot in one patch of forest, or of non-forest (Bullock)
     patch_cover: float = 30.0                   # Hansen 2000 tree cover (%) counted as forest, without a mask
 
 

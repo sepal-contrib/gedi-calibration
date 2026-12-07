@@ -87,10 +87,14 @@ def test_a_patch_holds_the_forest_pixels_joined_by_an_edge_or_a_corner():
     assert sites.connected(forest, (0, 0), [(1, 2), (1, 4), (2, 4), (5, 5)]).tolist() == [True, False, False, False]
 
 
-def test_a_plot_outside_forest_is_in_no_patch():
-    forest = np.array([[0, 1], [1, 1]], dtype=bool)
+def test_a_plot_outside_forest_pairs_only_within_its_own_patch_of_non_forest():
+    forest = np.array([
+        [0, 0, 1, 0],
+        [1, 1, 1, 0],
+        [0, 0, 1, 0],
+    ], dtype=bool)
 
-    assert sites.connected(forest, (0, 0), [(1, 1)]).tolist() == [False]
+    assert sites.connected(forest, (0, 0), [(0, 1), (1, 1), (0, 3)]).tolist() == [True, False, False]
 
 
 def plot(north=0, year=2020, elevation=100.0, loss=0, forest=True):

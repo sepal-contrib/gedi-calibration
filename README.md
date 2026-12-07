@@ -125,7 +125,8 @@ pytest
   credited. Maps made from them must pass those restrictions on.
 - **Same forest patch** approximates Bullock's national forest mask with Hansen tree cover in 2000 (30% by default)
   less earlier loss, or with the forest mask when one is given, read within 500 m beyond the pairing distance of each
-  plot: a patch joined only farther out counts as two. Plots outside forest get no pair while the rule is on.
+  plot: a patch joined only farther out counts as two. A plot outside forest pairs with a shot in its own patch of
+  non-forest, so zero-biomass plots on cleared land keep their pairs; Bullock's own rule covers forest patches.
 - **Not implemented:** CODED degradation, and Bullock's hybrid estimator of area means with standard errors (step 6
   gives model-based ones instead).
 - **Regions** by country and first-level unit come from Natural Earth 1:10m, de facto boundaries simplified for

@@ -55,7 +55,8 @@ def disturbed(plot_year, shot_year, plot_loss, shot_loss):
 
 
 def same_patch(plot, plot_xy, plot_year, shot_xy, radius, min_cover, forest_mask=None):
-    """For each candidate pair, whether plot and shot lie in one 8-connected forest patch, as Bullock et al. require.
+    """For each candidate pair, whether plot and shot lie in one 8-connected patch of forest, as Bullock et al.
+    require, or of non-forest for a plot outside forest, so zero-biomass plots on cleared land still pair.
 
     `plot` numbers the candidates' plots, `plot_xy` and `shot_xy` are their (longitude, latitude) rows. Forest is the
     forest mask above 0 where one is given; otherwise Hansen tree cover in 2000 at or above `min_cover` percent, less
@@ -81,15 +82,16 @@ def same_patch(plot, plot_xy, plot_year, shot_xy, radius, min_cover, forest_mask
 
 
 def connected(forest, start, ends):
-    """Whether each (row, col) of `ends` lies in the 8-connected forest patch holding `start`; False off the array."""
+    """Whether each (row, col) of `ends` lies in the 8-connected patch holding `start`: of forest for a start in
+    forest, of non-forest otherwise, so a pair never straddles a forest edge. False off the array."""
     from scipy import ndimage
-    labels, _ = ndimage.label(forest, structure=EIGHT_CONNECTED)
-
-    def label(row, col):
-        inside = 0 <= row < labels.shape[0] and 0 <= col < labels.shape[1]
-        return labels[row, col] if inside else 0
-    patch = label(*start)
-    return np.array([patch != 0 and label(*end) == patch for end in ends], dtype=bool)
+    rows, cols = forest.shape
+    if not (0 <= start[0] < rows and 0 <= start[1] < cols):
+        return np.zeros(len(ends), dtype=bool)
+    labels, _ = ndimage.label(forest == forest[start], structure=EIGHT_CONNECTED)
+    patch = labels[start]
+    return np.array([0 <= row < rows and 0 <= col < cols and labels[row, col] == patch for row, col in ends],
+                    dtype=bool)
 
 
 def _hansen_forest(rasters, lon, lat, half, year, min_cover):
