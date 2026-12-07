@@ -29,6 +29,7 @@ class PlotColumns:
     latitude: str
     year: str
     value: str
+    group: str = None
 
 
 @dataclass(frozen=True)
@@ -98,22 +99,26 @@ def guess_columns(names):
     def first(*candidates):
         return next((lowered[c] for c in candidates if c in lowered), None)
     return PlotColumns(
-        plot_id=first('plot_id', 'id', 'plot', 'name'),
+        plot_id=first('plot_id', 'subplot_id', 'id', 'plot', 'name'),
         longitude=first('longitude', 'lon', 'long', 'x'),
         latitude=first('latitude', 'lat', 'y'),
         year=first('year', 'measurement_year', 'date'),
-        value=first('agbd', 'agb', 'biomass', 'value'),
+        value=first('agbd', 'agb', 'agb_tha', 'biomass', 'value'),
+        group=first('group', 'cluster'),
     )
 
 
 def read_plots(path, columns):
-    """The plots with a value, as plot_id, longitude, latitude, year and value. Without a year column, year is
-    missing, and pairing takes the first year Hansen records loss for."""
-    names = ('plot_id', 'longitude', 'latitude', 'year', 'value')
+    """The plots with a value, as plot_id, longitude, latitude, year, value and group. Without a year column, year
+    is missing, and pairing takes the first year Hansen records loss for. Plots sharing a group, such as the subplots
+    of one NFI plot, are withheld together in cross-validation; without a group column each plot is its own."""
+    names = ('plot_id', 'longitude', 'latitude', 'year', 'value', 'group')
     renamed = {getattr(columns, name): name for name in names if getattr(columns, name)}
     plots = pd.read_csv(path)[list(renamed)].rename(columns=renamed).reindex(columns=list(names))
     if not columns.plot_id:
         plots['plot_id'] = np.arange(1, len(plots) + 1)
+    if not columns.group:
+        plots['group'] = plots['plot_id']
     if plots['year'].notna().any() and not pd.api.types.is_numeric_dtype(plots['year']):
         plots['year'] = pd.to_datetime(plots['year']).dt.year
     return plots[plots['value'].notna()].reset_index(drop=True)
@@ -345,6 +350,7 @@ def diagnostics(result):
         'r2': result.r2,
         'rmse': result.rmse,
         'cv_rmse': result.cv_rmse,
+        'cv_groups': result.cv_groups,
         'correlations': result.correlations,
         'screening': result.screening(),
     }

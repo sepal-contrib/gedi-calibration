@@ -28,8 +28,27 @@ def test_reads_plots_under_standard_names_without_missing_values(tmp_path):
 
     plots = pipeline.read_plots(path, PlotColumns('id', 'lon', 'lat', 'yr', 'biomass'))
 
-    assert list(plots.columns) == ['plot_id', 'longitude', 'latitude', 'year', 'value']
+    assert list(plots.columns) == ['plot_id', 'longitude', 'latitude', 'year', 'value', 'group']
     assert plots['plot_id'].tolist() == ['a']
+
+
+def test_each_plot_is_its_own_group_without_a_group_column(tmp_path):
+    path = tmp_path / 'plots.csv'
+    pd.DataFrame({'id': ['a', 'b'], 'lon': [-60.0, -59.0], 'lat': [-22.0, -21.0], 'agb': [50.0, 60.0]}).to_csv(path, index=False)
+
+    plots = pipeline.read_plots(path, PlotColumns('id', 'lon', 'lat', None, 'agb'))
+
+    assert plots['group'].tolist() == ['a', 'b']
+
+
+def test_reads_subplots_with_the_plot_they_belong_to_as_their_group(tmp_path):
+    path = tmp_path / 'subplots.csv'
+    pd.DataFrame({'subplot_id': ['7A', '7B'], 'group': [7, 7], 'longitude': [105.0, 105.0],
+                  'latitude': [16.0, 16.0005], 'agb_tha': [150.0, 50.0]}).to_csv(path, index=False)
+
+    plots = pipeline.read_plots(path, pipeline.guess_columns(pipeline.read_columns(path)))
+
+    assert plots[['plot_id', 'group', 'value']].values.tolist() == [['7A', 7, 150.0], ['7B', 7, 50.0]]
 
 
 def test_reads_plots_without_a_year_or_id(tmp_path):

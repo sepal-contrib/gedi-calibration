@@ -74,7 +74,10 @@ place of `s3://`.
 The right panel holds one section per step. Changing a setting clears every result computed from it.
 
 1. **Plots.** A CSV of field plots. The app guesses the columns for longitude, latitude, biomass (Mg/ha), year and plot
-   id. The region is a country code or a vector file. `data/synthetic_paraguay_nfi_plots.csv` is a test set.
+   id. The region is a country code or a vector file. `data/synthetic_paraguay_nfi_plots.csv` is a test set. For an
+   NFI whose plots are clusters of subplots, give one row per subplot at its own position, with a **group** column
+   naming its plot: subplots of one plot are then withheld together in cross-validation, so neighbours do not score
+   each other.
 2. **GEDI shots.** Reads only what the method uses, in two passes, and caches each granule read, so a cancelled
    extraction resumes where it stopped:
    - for calibration, every field of the shots within 1 km of a plot, from the granules whose track passes near one

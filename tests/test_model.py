@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from component.scripts.model import BULLOCK_COEFFICIENTS, ModelSpec, Predictor, TooFewPairs, fit
+from component.scripts.model import BULLOCK_COEFFICIENTS, FOLDS, ModelSpec, Predictor, TooFewPairs, fit, fold_numbers
 
 
 def test_recovers_bullock_coefficients_from_values_his_model_generates():
@@ -54,6 +54,22 @@ def test_reports_transformed_and_back_transformed_fit_and_cross_validation():
     assert result.rmse > 0
     assert result.cv_rmse >= result.rmse * 0.9
     assert [c['predictors'] for c in result.correlations] == [('rh5', 'rh45'), ('rh5', 'rh91'), ('rh45', 'rh91')]
+
+
+def test_cross_validation_puts_every_pair_of_a_group_in_one_fold():
+    groups = np.repeat(np.arange(30), 4)
+
+    folds = fold_numbers(groups)
+
+    assert all(len(set(folds[groups == g])) == 1 for g in range(30))
+    assert len(set(folds)) == FOLDS
+
+
+def test_reports_how_many_groups_cross_validation_withheld():
+    pairs = bullock_pairs(n=120, noise=1.5).assign(group=np.repeat(np.arange(30), 4))
+
+    assert fit(pairs).cv_groups == 30
+    assert fit(pairs.drop(columns='group')).cv_groups == 120
 
 
 def test_refuses_fewer_pairs_than_coefficients_and_two():

@@ -77,7 +77,8 @@ def _columns(arguments):
     from . import pipeline
     guessed = pipeline.guess_columns(pipeline.read_columns(arguments.plots))
     columns = pipeline.PlotColumns(**{name: getattr(arguments, name) or getattr(guessed, name)
-                                      for name in ('plot_id', 'longitude', 'latitude', 'year', 'value')})
+                                      for name in ('plot_id', 'longitude', 'latitude', 'year', 'value')},
+                                   group=guessed.group)
     missing = [name for name in ('longitude', 'latitude', 'value') if not getattr(columns, name)]
     if missing:
         raise SystemExit(f'Name the plot table\'s {", ".join(missing)} column: --{" --".join(missing)}')

@@ -15,7 +15,7 @@ from component.scripts import boundaries, pipeline
 from component.widget import layers
 from component.widget.task import use_step_task
 
-OPTIONAL = ('plot_id', 'year')
+OPTIONAL = ('plot_id', 'year', 'group')
 NONE = '—'
 
 
@@ -72,7 +72,7 @@ def PlotsSection(sepal_map):
                       on_click=use_example, style='align-self: flex-start')
         with solara.Row(gap='8px', style='flex-wrap: wrap'):
             if names and columns is not None:
-                for name in ('longitude', 'latitude', 'value', 'year', 'plot_id'):
+                for name in ('longitude', 'latitude', 'value', 'year', 'plot_id', 'group'):
                     ColumnSelect(name, names, columns)
         AdminUnits()
         solara.Text(msg('plots.region_file'), style='font-size: 0.8rem; opacity: 0.7')

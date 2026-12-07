@@ -7,6 +7,7 @@ multiplied by Snowdon's ratio correction, sum(observed) / sum(back-transformed p
 from dataclasses import dataclass, field
 
 import numpy as np
+import pandas as pd
 
 TRANSFORMS = ('NONE', 'SQRT', 'LOG')
 RH_OFFSET = 100.0
@@ -60,6 +61,7 @@ class Fit:
     r2: float
     rmse: float
     cv_rmse: float = np.nan
+    cv_groups: int = 0
     correlations: list = field(default_factory=list)
     predictor_ranges: dict = field(default_factory=dict)
     value_range: tuple = (np.nan, np.nan)
@@ -100,12 +102,16 @@ class Fit:
 
 def fit(pairs, spec=BULLOCK_MODEL, value_column='value', folds=FOLDS, seed=SEED):
     """Fit `spec` to pairs carrying the plot value and each predictor's band. Pairs whose transformed values are not
-    finite are left out. Refuses with fewer pairs than coefficients and two."""
+    finite are left out. Refuses with fewer pairs than coefficients and two.
+
+    Pairs sharing a `group`, such as the subplots of one plot, are withheld together in cross-validation; without
+    that column each pair is its own group."""
     x = design_matrix(pairs, spec)
     y = transformed(np.asarray(pairs[value_column], dtype=float), spec.response, 0.0)
     values = np.asarray(pairs[value_column], dtype=float)
+    groups = pairs['group'].to_numpy() if 'group' in pairs else np.arange(len(pairs))
     finite = np.isfinite(x).all(axis=1) & np.isfinite(y)
-    x, y, values = x[finite], y[finite], values[finite]
+    x, y, values, groups = x[finite], y[finite], values[finite], groups[finite]
     if len(y) < x.shape[1] + 2:
         raise TooFewPairs(f'{len(y)} pairs, too few to fit {x.shape[1]} coefficients (at least {x.shape[1] + 2} needed)')
     solved = _solved(x, y, values, spec.response)
@@ -113,7 +119,8 @@ def fit(pairs, spec=BULLOCK_MODEL, value_column='value', folds=FOLDS, seed=SEED)
     return Fit(
         spec=spec,
         pairs=len(y),
-        cv_rmse=cross_validated_rmse(x, y, values, spec.response, folds, seed),
+        cv_rmse=cross_validated_rmse(x, y, values, spec.response, folds, seed, groups),
+        cv_groups=len(pd.unique(groups)),
         correlations=correlations(x, spec),
         predictor_ranges={p.band: (float(kept[p.band].min()), float(kept[p.band].max())) for p in spec.predictors},
         value_range=(float(values.min()), float(values.max())),
@@ -152,10 +159,10 @@ def correction_factor(values, back_transformed_predictions, response):
     return 1.0 if response == 'NONE' else float(values.sum() / back_transformed_predictions.sum())
 
 
-def cross_validated_rmse(x, y, values, response, folds=FOLDS, seed=SEED):
+def cross_validated_rmse(x, y, values, response, folds=FOLDS, seed=SEED, groups=None):
     """Mean of per-fold RMSEs of back-transformed predictions, the model and its correction factor refitted without
-    each fold, as Bullock cross-validates."""
-    fold_of = np.random.default_rng(seed).permutation(len(y)) % folds
+    each fold, as Bullock cross-validates, with each of `groups` in one fold."""
+    fold_of = fold_numbers(np.arange(len(y)) if groups is None else groups, folds, seed)
     rmses = []
     for fold in range(folds):
         withheld = fold_of == fold
@@ -167,6 +174,13 @@ def cross_validated_rmse(x, y, values, response, folds=FOLDS, seed=SEED):
         errors = back_transformed(x[withheld] @ coefficients, response) * factor - values[withheld]
         rmses.append(np.sqrt(np.mean(errors ** 2)))
     return float(np.mean(rmses))
+
+
+def fold_numbers(groups, folds=FOLDS, seed=SEED):
+    """Each row's cross-validation fold: the groups dealt at random across the folds, every row of a group in the
+    same one."""
+    _, group_of = np.unique(np.asarray(groups).astype(str), return_inverse=True)
+    return (np.random.default_rng(seed).permutation(group_of.max() + 1) % folds)[group_of]
 
 
 def correlations(x, spec):

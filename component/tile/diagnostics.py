@@ -33,6 +33,7 @@ def DiagnosticsView():
         msg('diagnostics.r2'): f'{fit.r2:.3f}',
         msg('diagnostics.rmse'): f'{fit.rmse:.1f}',
         msg('diagnostics.cv_rmse'): f'{fit.cv_rmse:.1f}',
+        msg('diagnostics.cv_groups'): str(fit.cv_groups),
     }})
     correlations = pd.DataFrame(
         {'r': [c['r'] for c in fit.correlations], '|r| > 0.9': [abs(c['r']) > 0.9 for c in fit.correlations]},

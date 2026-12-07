@@ -28,7 +28,8 @@
       "latitude": "Latitude",
       "value": "AGBD (Mg/ha)",
       "year": "Year",
-      "plot_id": "Plot id"
+      "plot_id": "Plot id",
+      "group": "Group (validated together)"
     },
     "country": "Country",
     "admin1": "First-level unit",
@@ -129,6 +130,7 @@
     "r2": "R² (Mg/ha, corrected)",
     "rmse": "RMSE (Mg/ha)",
     "cv_rmse": "10-fold CV-RMSE (Mg/ha)",
+    "cv_groups": "groups withheld whole in CV",
     "rules": {
       "spacing": "Relative heights at least 20 percentiles apart",
       "collinearity": "No two predictors with |r| > 0.9",
