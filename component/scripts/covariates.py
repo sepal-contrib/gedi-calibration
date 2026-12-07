@@ -18,9 +18,9 @@ from rasterio.windows import Window
 
 from .sites import GDAL_ENV
 
-CCI_URL = ('https://dap.ceda.ac.uk/neodc/esacci/biomass/data/agb/maps/v6.0/geotiff/{year}/'
-           '{tile}_ESACCI-BIOMASS-L4-AGB-MERGED-100m-{year}-fv6.0.tif')
-CCI_YEARS = [2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2010, 2007]
+CCI_URL = ('https://dap.ceda.ac.uk/neodc/esacci/biomass/data/agb/maps/v7.0/geotiff/{year}/'
+           '{tile}_ESACCI-BIOMASS-L4-AGB-MERGED-100m-{year}-fv7.0.tif')
+CCI_YEARS = [2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2012, 2011, 2010, 2009, 2008, 2007, 2006, 2005]
 CCI_TILE_DEGREES = 10
 GLAD_URL = 'https://gladxfer.umd.edu/Potapov/Forest_height_2019/Forest_height_2019_{region}.tif'
 GLAD_REGIONS = ('AUS', 'NAFR', 'NAM', 'NASIA', 'SAFR', 'SAM', 'SASIA')
@@ -38,7 +38,7 @@ REMOTE_ENV = {**GDAL_ENV, 'CPL_VSIL_CURL_CHUNK_SIZE': str(10 * 2 ** 20)}
 
 @dataclass(frozen=True)
 class Source:
-    """A covariate map: ESA CCI Biomass v6 of a year (Mg/ha), GLAD forest height 2019 (m), or a GeoTIFF's first band."""
+    """A covariate map: ESA CCI Biomass v7 of a year (Mg/ha), GLAD forest height 2019 (m), or a GeoTIFF's first band."""
     kind: str
     year: int = None
     path: str = None
@@ -49,7 +49,7 @@ class Source:
 
     def describe(self):
         if self.kind == 'cci':
-            return f'ESA CCI Biomass v6.0, {self.year}'
+            return f'ESA CCI Biomass v7.0, {self.year}'
         return 'GLAD GEDI-Landsat forest height 2019' if self.kind == 'glad' else self.path
 
 

@@ -63,7 +63,7 @@ def test_names_the_cci_tiles_by_their_north_west_corners():
     tiles = covariates.cci_tiles((100.08, 13.9, 107.7, 22.5), 2020)
 
     assert [url.rsplit('/', 1)[1][:7] for url in tiles] == ['N20E100', 'N30E100']
-    assert '/2020/' in tiles[0] and tiles[0].endswith('-2020-fv6.0.tif')
+    assert '/2020/' in tiles[0] and tiles[0].endswith('-2020-fv7.0.tif')
 
 
 def test_names_tiles_south_and_west_of_zero():
