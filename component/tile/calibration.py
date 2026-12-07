@@ -28,8 +28,8 @@ def CalibrationSection(sepal_map):
                 result = await asyncio.to_thread(pipeline.calibrate, request)
             except TooFewPairs as error:
                 raise RuntimeError(msg('calibration.too_few', detail=str(error)))
-            except FileNotFoundError:
-                raise RuntimeError(msg('calibration.no_shots'))
+            except pipeline.NoShots as error:
+                raise RuntimeError(msg(f'calibration.no_shots.{error.reason}', **error.counts))
             except ValueError:
                 raise RuntimeError(msg('calibration.beyond_extraction', radius=shots.NEAR_PLOT_RADIUS))
         notifications.success(msg('calibration.done', pairs=result.fit.pairs, plots=len(request.plots)))

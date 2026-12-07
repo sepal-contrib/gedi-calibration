@@ -67,6 +67,19 @@ def test_load_reads_the_cached_granules_beside_other_files(tmp_path):
     assert len(load(tmp_path, ShotFilter())) == 2
 
 
+def test_shortfall_counts_the_cached_shots_down_to_the_step_leaving_none(tmp_path):
+    from shapely.geometry import box
+    cache = tmp_path / 'near'
+    cache.mkdir()
+    with mock_l2a(tmp_path, lat=[-22.0, -22.1, -22.2], rel3=[1, 1, 1], rel2=[1, 1, 1], degrade=[0, 0, 0],
+                  sensitivity=[0.97, 0.93, 0.97]) as h5:
+        read_l2a(h5, BOX).to_parquet(cache / 'granule.parquet')
+
+    counts = gedi_shots.shortfall(cache, ShotFilter(), region=box(10, 10, 11, 11))
+
+    assert counts == {'granules': 1, 'cached': 3, 'passing': 2, 'in_region': 0}
+
+
 def test_joins_fields_by_shot_number(tmp_path):
     with h5py.File(tmp_path / 'l4a.h5', 'w') as h5:
         h5['BEAM0000/shot_number'] = np.array([5, 6, 7, 8], dtype='uint64')

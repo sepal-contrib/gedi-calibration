@@ -281,6 +281,22 @@ def load(cache_dir, shot_filter=ShotFilter(), region=None, columns=None):
     return in_metres(shots).reset_index(drop=True)
 
 
+def shortfall(cache_dir, shot_filter=ShotFilter(), region=None):
+    """Why `load` finds no shots: the counts of cached granules, their shots, those passing the filter and those of
+    them inside the region, stopping at the first that is zero."""
+    files = sorted(Path(cache_dir).glob('*.parquet')) if Path(cache_dir).is_dir() else []
+    counts = {'granules': len(files)}
+    if not files:
+        return counts
+    table = ds.dataset([str(f) for f in files], format='parquet')
+    counts['cached'] = table.count_rows()
+    if counts['cached']:
+        counts['passing'] = len(load(cache_dir, shot_filter))
+    if counts.get('passing') and region is not None:
+        counts['in_region'] = len(load(cache_dir, shot_filter, region, columns=['longitude', 'latitude']))
+    return counts
+
+
 def passing(shots, shot_filter):
     """The shots passing the filter's rules on the columns they have."""
     table = pa.Table.from_pandas(shots, preserve_index=False)

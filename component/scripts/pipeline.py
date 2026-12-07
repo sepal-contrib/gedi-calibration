@@ -88,6 +88,18 @@ class MapRequest:
     path: Path
 
 
+class NoShots(FileNotFoundError):
+    """No cached shot near the plots passes; `counts` says where they ran out (shots.shortfall)."""
+
+    def __init__(self, counts):
+        super().__init__(counts)
+        self.counts = counts
+
+    @property
+    def reason(self):
+        return next(stage for stage in ('granules', 'cached', 'passing', 'in_region') if not self.counts.get(stage))
+
+
 def read_columns(path):
     return list(pd.read_csv(path, nrows=0).columns)
 
@@ -232,14 +244,14 @@ def cached_granules(directory):
 
 
 def calibrate(request):
-    """Shots loaded and filtered, plots paired, model fitted. Raises model.TooFewPairs, FileNotFoundError without
-    shots near the plots, and ValueError for a pairing distance beyond what was extracted."""
+    """Shots loaded and filtered, plots paired, model fitted. Raises model.TooFewPairs, NoShots without shots near
+    the plots, and ValueError for a pairing distance beyond what was extracted."""
     if request.rules.max_distance > shots.NEAR_PLOT_RADIUS:
         raise ValueError(request.rules.max_distance)
     columns = list(dict.fromkeys(SHOT_COLUMNS + [p.band for p in request.spec.predictors] + ['agbd']))
     shot_table = shots.load(request.near_dir, request.shot_filter, region=request.region, columns=columns)
     if shot_table.empty:
-        raise FileNotFoundError(request.near_dir)
+        raise NoShots(shots.shortfall(request.near_dir, request.shot_filter, request.region))
     plot_sites = pairing.with_site(request.plots, 'plot', request.rules.forest_mask)
     near = pairing.shots_near(request.plots, shot_table, request.rules.max_distance)
     candidates = pairing.with_site(near, 'shot', request.rules.forest_mask)

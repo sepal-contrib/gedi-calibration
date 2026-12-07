@@ -110,7 +110,12 @@
     "pairing": "Loading shots, reading elevation and loss, pairing plots",
     "done": "{pairs} of {plots} plots paired and fitted",
     "too_few": "Too few plots paired with a shot to fit the model: {detail}.",
-    "no_shots": "No GEDI shots near these plots are cached for these products. Extract shots first.",
+    "no_shots": {
+      "granules": "No GEDI shots near these plots are cached for these products. Extract shots first.",
+      "cached": "{granules} granules are cached near these plots, but none holds a shot within 1 km of one. Check the plots' coordinates.",
+      "passing": "{cached} shots are cached near these plots, but none passes the shot filters.",
+      "in_region": "{passing} shots near these plots pass the filters, but none lies inside the region. Check the country and first-level unit."
+    },
     "summary": "**{pairs}** of {plots} plots paired. R² {r2}, RMSE {rmse} Mg/ha, 10-fold CV-RMSE {cv_rmse} Mg/ha.",
     "collinear": "Correlated predictors (|r| > 0.9): {pairs}",
     "weak": "Coefficients with |t| < 2: {names}",
