@@ -123,8 +123,13 @@ pytest
 
 - **OlmoEarth embeddings** are under the OlmoEarth Artifact License: no military or extractive uses, and Ai2 must be
   credited. Maps made from them must pass those restrictions on.
-- **Not implemented:** Bullock's same-forest-patch rule, CODED degradation, and Bullock's hybrid estimator of area
-  means with standard errors (step 6 gives model-based ones instead).
+- **Same forest patch** approximates Bullock's national forest mask with Hansen tree cover in 2000 (30% by default)
+  less earlier loss, or with the forest mask when one is given, read within 500 m beyond the pairing distance of each
+  plot: a patch joined only farther out counts as two. Plots outside forest get no pair while the rule is on.
+- **Not implemented:** CODED degradation, and Bullock's hybrid estimator of area means with standard errors (step 6
+  gives model-based ones instead).
+- **Regions** by country and first-level unit come from Natural Earth 1:10m, de facto boundaries simplified for
+  mapping; give a region file for official ones.
 - **ESA CCI Biomass** is read from CEDA (`dap.ceda.ac.uk`); where that cannot be reached, give a biomass map of your
   own. CCI data must credit the ESA Climate Change Initiative BIOMASS project.
 - **Map display:** the map is shown as one image overlay rather than through a tile server, which is why one prediction

@@ -41,7 +41,7 @@ def extract(arguments):
     if arguments.direct_access:
         os.environ[shots.DIRECT_ACCESS_ENV] = '1'
     plots = pipeline.read_plots(arguments.plots, _columns(arguments))
-    region = pipeline.read_region(arguments.country, arguments.region_file)
+    region = pipeline.read_region(arguments.country, arguments.region_file, arguments.admin1)
     products = [name for name, on in (('l2b', arguments.l2b), ('l4a', arguments.l4a)) if on]
     request = pipeline.GediRequest(
         plots=plots,
@@ -96,7 +96,8 @@ def _parser():
     for name in ('plot_id', 'longitude', 'latitude', 'year', 'value'):
         run.add_argument(f'--{name.replace("_", "-")}', dest=name, help=f'its {name} column, if not guessed')
     region = run.add_mutually_exclusive_group(required=True)
-    region.add_argument('--country', help='ISO 3166 alpha-3 code, as entered in the app')
+    region.add_argument('--country', help='alpha-3 code of the country chosen in the app, e.g. LAO')
+    run.add_argument('--admin1', help='ISO 3166-2 code of the first-level unit chosen in the app, e.g. LA-VI')
     region.add_argument('--region-file', help='vector file of the region, as chosen in the app')
     run.add_argument('--l2b', action=argparse.BooleanOptionalAction, default=False, help='read L2B fields')
     run.add_argument('--l4a', action=argparse.BooleanOptionalAction, default=True, help='read L4A fields')

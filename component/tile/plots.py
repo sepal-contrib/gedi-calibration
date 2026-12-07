@@ -11,7 +11,7 @@ from pysepal.solara.notifications import use_notifications
 from component.message import msg
 from component.model.state_manager import app_state
 from component.parameter import EXAMPLE_COUNTRY, EXAMPLE_PLOTS
-from component.scripts import pipeline
+from component.scripts import boundaries, pipeline
 from component.widget import layers
 from component.widget.task import use_step_task
 
@@ -39,15 +39,15 @@ def PlotsSection(sepal_map):
     solara.use_effect(guess, [tuple(names)])
 
     async def load(request):
-        path, columns, country, region_path = request
+        path, columns, country, admin1, region_path = request
         with notifications.track(msg('plots.loading')) as task:
             task.step(msg('plots.reading'))
             plots = await asyncio.to_thread(pipeline.read_plots, path, columns)
             task.step(msg('plots.region'))
             try:
-                region = await asyncio.to_thread(pipeline.read_region, country, region_path or None)
+                region = await asyncio.to_thread(pipeline.read_region, country, region_path or None, admin1 or None)
             except ValueError:
-                raise RuntimeError(msg('plots.unknown_country', country=country))
+                raise RuntimeError(msg('plots.unknown_country', country=admin1 or country))
         notifications.success(msg('plots.loaded', count=len(plots)))
         return plots, region
 
@@ -58,7 +58,7 @@ def PlotsSection(sepal_map):
         layers.show_points(sepal_map, layers.PLOTS, msg('layers.plots'), plots, '#ff7f00', fit=True)
 
     def start(task):
-        task((path, columns, app_state.country.value.strip(), app_state.region_path.value))
+        task((path, columns, app_state.country.value, app_state.admin1.value, app_state.region_path.value))
 
     _, button = use_step_task(load, loaded, start)
     ready = bool(path) and columns is not None and all(
@@ -74,7 +74,7 @@ def PlotsSection(sepal_map):
             if names and columns is not None:
                 for name in ('longitude', 'latitude', 'value', 'year', 'plot_id'):
                     ColumnSelect(name, names, columns)
-        solara.InputText(msg('plots.country'), value=app_state.country)
+        AdminUnits()
         solara.Text(msg('plots.region_file'), style='font-size: 0.8rem; opacity: 0.7')
         FileInputComponent(label=msg('plots.region_file'), extensions=['.gpkg', '.geojson', '.shp'],
                            value=app_state.region_path, filesystem=filesystem, initial_folder=str(Path.home()))
@@ -86,9 +86,37 @@ def PlotsSection(sepal_map):
                                     mean=f"{plots['value'].mean():.1f}"))
 
 
+@solara.component
+def AdminUnits():
+    """Country and, optionally, one of its first-level units, from Natural Earth."""
+    country = app_state.country.value
+    countries = solara.lab.use_task(lambda: boundaries.countries(), dependencies=[], raise_error=False)
+    units = solara.lab.use_task(lambda: boundaries.admin1_units(country), dependencies=[country], raise_error=False)
+    country_items = [{'text': name, 'value': code} for code, name in countries.value or []]
+    unit_items = [{'text': msg('plots.whole_country'), 'value': ''}] + [
+        {'text': name, 'value': code} for code, name in (units.value or [] if units.finished else [])]
+
+    def set_country(code):
+        if code and code != app_state.country.value:
+            app_state.country.value = code
+            app_state.admin1.value = ''
+
+    def set_unit(code):
+        app_state.admin1.value = code or ''
+
+    with solara.Row(gap='8px', style='flex-wrap: wrap'):
+        solara.v.Autocomplete(label=msg('plots.country'), items=country_items, v_model=country,
+                              on_v_model=set_country, style_='min-width: 180px; flex: 1')
+        solara.v.Autocomplete(label=msg('plots.admin1'), items=unit_items, v_model=app_state.admin1.value,
+                              on_v_model=set_unit, style_='min-width: 180px; flex: 1')
+    if countries.error:
+        solara.Markdown(msg('plots.boundaries_failed'))
+
+
 def use_example():
     app_state.plots_path.value = str(EXAMPLE_PLOTS)
     app_state.country.value = EXAMPLE_COUNTRY
+    app_state.admin1.value = ''
     app_state.region_path.value = ''
 
 

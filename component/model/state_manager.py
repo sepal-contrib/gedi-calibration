@@ -20,6 +20,7 @@ class AppState:
         self.plot_columns = solara.reactive(None)
         self.plots = solara.reactive(None)
         self.country = solara.reactive(DEFAULT_COUNTRY)
+        self.admin1 = solara.reactive('')
         self.region_path = solara.reactive('')
         self.region = solara.reactive(None)
 

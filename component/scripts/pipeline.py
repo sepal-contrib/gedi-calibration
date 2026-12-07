@@ -11,10 +11,9 @@ import numpy as np
 import pandas as pd
 from shapely.geometry import box
 
-from . import embeddings, footprints, mapping, pairing, shots, sites
+from . import boundaries, embeddings, footprints, mapping, pairing, shots, sites
 from .model import ModelSpec, fit
 
-NATURAL_EARTH = 'https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip'
 EARTHDATA_HOST = 'urs.earthdata.nasa.gov'
 SHOT_COLUMNS = ['shot_number', 'longitude', 'latitude', 'time', 'year', 'beam', 'power', 'sensitivity']
 MAX_MAP_AREA_KM2 = 2500
@@ -120,15 +119,12 @@ def read_plots(path, columns):
     return plots[plots['value'].notna()].reset_index(drop=True)
 
 
-def read_region(country=None, path=None):
-    """The region as one polygon in EPSG:4326: a vector file, or a Natural Earth country by ISO 3166 alpha-3 code."""
+def read_region(country=None, path=None, admin1=None):
+    """The region as one polygon in EPSG:4326: a vector file, or a Natural Earth country by its alpha-3 code, or one
+    of its first-level units by ISO 3166-2 code."""
     if path:
         return gpd.read_file(path).to_crs(4326).union_all()
-    countries = gpd.read_file(NATURAL_EARTH)
-    match = countries.loc[countries['ADM0_A3'] == country.upper()]
-    if match.empty:
-        raise ValueError(country)
-    return match.union_all()
+    return boundaries.region(country, admin1)
 
 
 def has_earthdata_login():
@@ -360,7 +356,7 @@ def settings_record(gedi_request, rules, spec, footprint_request):
                  'filters': gedi_request.shot_filter.describe(),
                  'extraction': {'near plots (m)': shots.NEAR_PLOT_RADIUS,
                                 'granules sampled for footprints': gedi_request.sample_granules}},
-        'matching': {**asdict(rules), 'deferred': ['same forest patch', 'CODED degradation']},
+        'matching': {**asdict(rules), 'deferred': ['CODED degradation']},
         'model': {'response': spec.response, 'predictors': [asdict(p) for p in spec.predictors],
                   'relative height offset': 100},
         'footprints': asdict(footprint_request) if footprint_request else None,
