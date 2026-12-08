@@ -18,6 +18,8 @@ EARTHDATA_HOST = 'urs.earthdata.nasa.gov'
 SHOT_COLUMNS = ['shot_number', 'longitude', 'latitude', 'time', 'year', 'beam', 'power', 'sensitivity']
 MAX_MAP_AREA_KM2 = 2500
 SAMPLE_SEED = 1
+#: GEDI's canopy height, which the representativeness figure compares between pairs and footprints.
+TOP_HEIGHT = 'rh98'
 GRANULE_YEAR = re.compile(r'_(\d{4})\d{9}_')
 GRANULES_FILE = 'granules.json'
 
@@ -248,7 +250,7 @@ def calibrate(request):
     the plots, and ValueError for a pairing distance beyond what was extracted."""
     if request.rules.max_distance > shots.NEAR_PLOT_RADIUS:
         raise ValueError(request.rules.max_distance)
-    columns = list(dict.fromkeys(SHOT_COLUMNS + [p.band for p in request.spec.predictors] + ['agbd']))
+    columns = list(dict.fromkeys(SHOT_COLUMNS + [p.band for p in request.spec.predictors] + [TOP_HEIGHT, 'agbd']))
     shot_table = shots.load(request.near_dir, request.shot_filter, region=request.region, columns=columns)
     if shot_table.empty:
         raise NoShots(shots.shortfall(request.near_dir, request.shot_filter, request.region))

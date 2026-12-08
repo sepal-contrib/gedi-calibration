@@ -90,7 +90,10 @@ The right panel holds one section per step. Changing a setting clears every resu
    reads the granules near them.
 3. **Calibration.** Pairs each plot with the nearest suitable shot and fits the model. By default a shot pairs with
    one plot at most: where it is the nearest for several, the closest plot takes it and the others their next nearest. **Diagnostics**, in the drawer,
-   shows the coefficients against Bullock's, R² on both scales, CV-RMSE and the screening rules.
+   shows the coefficients against Bullock's, R² on both scales, CV-RMSE and the screening rules. **Figures**
+   follows Bullock et al.'s: cross-validated predictions against the plots beside GEDI L4A's, predicted biomass over
+   the footprints beside L4A's, the plots over footprint biomass in 6 km cells, and the top-height distributions of the
+   paired shots and the region with a Kolmogorov-Smirnov test; **Save figures** writes them as PNGs.
 4. **Footprints.** Draws clusters of shots from the sampled granules, reads their heights from NASA and values them
    with the model. Each cluster is one year within one 2.56 km OlmoEarth chunk, so reading its embeddings costs one
    download.

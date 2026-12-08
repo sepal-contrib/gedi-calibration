@@ -6,6 +6,7 @@
     "diagnostics": "Diagnostics",
     "about": "About",
     "storage": "Storage",
+    "figures": "Figures",
     "close": "Close"
   },
   "panel": {
@@ -283,8 +284,48 @@
       },
       "outputs": {
         "name": "Outputs from the plots",
-        "description": "Pairs, footprints, calibration record, biomass maps and area estimates."
+        "description": "Pairs, footprints, calibration record, figures, biomass maps and area estimates."
       }
+    }
+  },
+  "figures": {
+    "empty": "Calibrate first: the figures are drawn from the pairs and, once drawn, the footprints.",
+    "intro": "Figures after Bullock et al. (2023): validation against GEDI L4A (their figure 2a), predicted biomass over the footprints (2b), the plots and gridded biomass (3), and whether the paired shots represent the region (4). Bullock's hybrid estimates of area means with standard errors are not implemented.",
+    "needs_footprints": "Draw footprints for the distribution, map and representativeness figures.",
+    "save": "Save figures (PNG)",
+    "saved": "Saved to `{folder}`.",
+    "observed": "plot AGBD (Mg/ha)",
+    "predicted": "predicted AGBD (Mg/ha)",
+    "longitude": "longitude",
+    "latitude": "latitude",
+    "validation": {
+      "title": "Validation",
+      "caption": "Each plot's biomass against the local model's prediction with its cross-validation fold withheld, and against GEDI L4A's global model at the same shot where L4A was read.",
+      "local": "local model, cross-validated (RMSE {rmse})",
+      "l4a": "GEDI L4A (RMSE {rmse})"
+    },
+    "distribution": {
+      "title": "Predicted biomass over the footprints",
+      "caption": "The local model's predictions over the drawn footprints, beside L4A's at the same footprints where it was read. Bullock et al. found L4A's centred below 25 Mg/ha in Paraguay, and the local model's near 50.",
+      "local": "local model (mean {mean})",
+      "l4a": "GEDI L4A (mean {mean})",
+      "count": "footprints"
+    },
+    "map": {
+      "title": "Plots and gridded biomass",
+      "caption": "Plots paired with a shot and plots left out, over the footprints' predicted biomass averaged in cells of about 6 km. The footprints are a cluster sample, so cells without one are blank.",
+      "colour": "mean predicted AGBD in ~{km} km cells (Mg/ha)",
+      "paired": "paired plots ({count})",
+      "unpaired": "plots not paired ({count})"
+    },
+    "representativeness": {
+      "title": "Representativeness of the paired shots",
+      "caption": "Cumulative distributions of GEDI top height at the paired shots and over the region's footprints. A large Kolmogorov-Smirnov D means the plots cover the region's forest unevenly, as Bullock et al. test with top height, tree cover and CCI biomass.",
+      "paired": "paired shots ({count})",
+      "region": "footprints in the region ({count})",
+      "height": "top height, {band} (m)",
+      "share": "cumulative share",
+      "ks": "Kolmogorov-Smirnov D = {d}, p = {p}"
     }
   }
 }

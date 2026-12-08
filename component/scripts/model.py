@@ -62,6 +62,7 @@ class Fit:
     rmse: float
     cv_rmse: float = np.nan
     cv_groups: int = 0
+    cv_predictions: np.ndarray = None
     correlations: list = field(default_factory=list)
     predictor_ranges: dict = field(default_factory=dict)
     value_range: tuple = (np.nan, np.nan)
@@ -116,11 +117,15 @@ def fit(pairs, spec=BULLOCK_MODEL, value_column='value', folds=FOLDS, seed=SEED)
         raise TooFewPairs(f'{len(y)} pairs, too few to fit {x.shape[1]} coefficients (at least {x.shape[1] + 2} needed)')
     solved = _solved(x, y, values, spec.response)
     kept = pairs[finite]
+    fold_of = fold_numbers(groups, folds, seed)
+    cv_predictions = np.full(len(pairs), np.nan)
+    cv_predictions[finite] = out_of_fold_predictions(x, y, values, spec.response, fold_of)
     return Fit(
         spec=spec,
         pairs=len(y),
-        cv_rmse=cross_validated_rmse(x, y, values, spec.response, folds, seed, groups),
+        cv_rmse=_mean_fold_rmse(cv_predictions[finite], values, fold_of),
         cv_groups=len(pd.unique(groups)),
+        cv_predictions=cv_predictions,
         correlations=correlations(x, spec),
         predictor_ranges={p.band: (float(kept[p.band].min()), float(kept[p.band].max())) for p in spec.predictors},
         value_range=(float(values.min()), float(values.max())),
@@ -163,17 +168,25 @@ def cross_validated_rmse(x, y, values, response, folds=FOLDS, seed=SEED, groups=
     """Mean of per-fold RMSEs of back-transformed predictions, the model and its correction factor refitted without
     each fold, as Bullock cross-validates, with each of `groups` in one fold."""
     fold_of = fold_numbers(np.arange(len(y)) if groups is None else groups, folds, seed)
-    rmses = []
-    for fold in range(folds):
+    return _mean_fold_rmse(out_of_fold_predictions(x, y, values, response, fold_of), values, fold_of)
+
+
+def out_of_fold_predictions(x, y, values, response, fold_of):
+    """Each row's back-transformed, corrected prediction by the model and correction factor refitted without its
+    fold."""
+    predictions = np.full(len(y), np.nan)
+    for fold in np.unique(fold_of):
         withheld = fold_of == fold
-        if not withheld.any():
-            continue
         coefficients = np.linalg.lstsq(x[~withheld], y[~withheld], rcond=None)[0]
         kept = back_transformed(x[~withheld] @ coefficients, response)
         factor = correction_factor(values[~withheld], kept, response)
-        errors = back_transformed(x[withheld] @ coefficients, response) * factor - values[withheld]
-        rmses.append(np.sqrt(np.mean(errors ** 2)))
-    return float(np.mean(rmses))
+        predictions[withheld] = back_transformed(x[withheld] @ coefficients, response) * factor
+    return predictions
+
+
+def _mean_fold_rmse(predictions, values, fold_of):
+    return float(np.mean([np.sqrt(np.mean((predictions[fold_of == f] - values[fold_of == f]) ** 2))
+                          for f in np.unique(fold_of)]))
 
 
 def fold_numbers(groups, folds=FOLDS, seed=SEED):

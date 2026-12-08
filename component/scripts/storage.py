@@ -13,7 +13,7 @@ CACHES = {
     'boundaries': 'boundaries/*',
 }
 #: Files the app writes into the output folder, so clearing it spares anything else kept there.
-OUTPUT_FILES = ('pairs.csv', 'footprints.csv', 'footprints.gpkg', 'calibration.json', 'agbd_*.tif', 'geostatistics')
+OUTPUT_FILES = ('pairs.csv', 'footprints.csv', 'footprints.gpkg', 'calibration.json', 'agbd_*.tif', 'geostatistics', 'figures')
 #: The area model's working folder: its inputs hold the plots.
 MODEL_FOLDER = 'geostatistics'
 

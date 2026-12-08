@@ -27,6 +27,7 @@ from component.tile.about import AboutView
 from component.tile.calibration import CalibrationSection
 from component.tile.diagnostics import DiagnosticsView
 from component.tile.export import ExportSection
+from component.tile.figures import FiguresView
 from component.tile.footprints import FootprintsSection
 from component.tile.gedi import GediSection
 from component.tile.geostatistics import GeostatisticsSection
@@ -65,6 +66,8 @@ def GediCalibrationApp():
             {'id': 'diagnostics', 'name': msg('steps.diagnostics'), 'icon': 'mdi-chart-scatter-plot',
              'display': 'dialog', 'content': DiagnosticsView(), 'width': 900,
              'actions': [{'label': msg('steps.close'), 'close': True}]},
+            {'id': 'figures', 'name': msg('steps.figures'), 'icon': 'mdi-chart-box-outline', 'display': 'dialog',
+             'content': FiguresView(), 'width': 900, 'actions': [{'label': msg('steps.close'), 'close': True}]},
             {'id': 'storage', 'name': msg('steps.storage'), 'icon': 'mdi-database-outline', 'display': 'dialog',
              'content': StorageView(), 'width': 760, 'actions': [{'label': msg('steps.close'), 'close': True}]},
             {'id': 'about', 'name': msg('steps.about'), 'icon': 'mdi-information-outline', 'display': 'dialog',
