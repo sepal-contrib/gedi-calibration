@@ -12,4 +12,7 @@ dependencies:
   - pyproj
   - h5py
   - pip:
+      # SEPAL rebuilds the app's cached venv only when this file changes, and
+      # `-e .` hides pyproject's pins from it: keep the pysepal pin here too.
+      - pysepal>=4.4.1,<5
       - -e .
