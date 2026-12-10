@@ -3,7 +3,7 @@ import hashlib
 import json
 import os
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import geopandas as gpd
@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from shapely.geometry import box
 
-from . import boundaries, embeddings, footprints, mapping, pairing, shots, sites
+from . import boundaries, embeddings, footprints, mapping, model_search, pairing, shots, sites
 from .model import ModelSpec, fit
 
 EARTHDATA_HOST = 'urs.earthdata.nasa.gov'
@@ -73,6 +73,7 @@ class Calibration:
     pairs: pd.DataFrame
     candidates: int
     fit: object
+    search: model_search.Search = None
 
 
 @dataclass(frozen=True)
@@ -250,7 +251,8 @@ def calibrate(request):
     the plots, and ValueError for a pairing distance beyond what was extracted."""
     if request.rules.max_distance > shots.NEAR_PLOT_RADIUS:
         raise ValueError(request.rules.max_distance)
-    columns = list(dict.fromkeys(SHOT_COLUMNS + [p.band for p in request.spec.predictors] + [TOP_HEIGHT, 'agbd']))
+    columns = list(dict.fromkeys(SHOT_COLUMNS + [p.band for p in request.spec.predictors] + [TOP_HEIGHT, 'agbd']
+                                 + list(model_search.HEIGHT_BANDS + model_search.L2B_BANDS)))
     shot_table = shots.load(request.near_dir, request.shot_filter, region=request.region, columns=columns)
     if shot_table.empty:
         raise NoShots(shots.shortfall(request.near_dir, request.shot_filter, request.region))
@@ -259,6 +261,16 @@ def calibrate(request):
     candidates = pairing.with_site(near, 'shot', request.rules.forest_mask)
     pairs = pairing.pair(plot_sites, candidates, request.rules)
     return Calibration(request, shot_table, pairs, len(candidates), fit(pairs, request.spec))
+
+
+def search_model(calibration):
+    """The calibration with the model forms over its pairs searched; see model_search."""
+    return replace(calibration, search=model_search.search(calibration.pairs, calibration.request.spec))
+
+
+def refitted(calibration, spec):
+    """The calibration with `spec` fitted to the same pairs, keeping its search."""
+    return replace(calibration, request=replace(calibration.request, spec=spec), fit=fit(calibration.pairs, spec))
 
 
 def draw_footprints(calibration, request, sample_dir):
@@ -344,6 +356,8 @@ def export(directory, calibration, footprint_values, trained, settings):
         out.rename(columns={'longitude': 'x', 'latitude': 'y'}).to_csv(directory / 'footprints.csv', index=False)
         written += [directory / 'footprints.gpkg', directory / 'footprints.csv']
     record = {'settings': settings, 'diagnostics': diagnostics(calibration.fit)}
+    if calibration.search is not None:
+        record['model_search'] = search_record(calibration.search)
     if trained is not None:
         record['map'] = {'embeddings': 'OlmoEarth v1.3 (Ai2), OlmoEarth Artifact License',
                          'bands': trained['bands'], 'block_cv': trained['scores'].to_dict('records')}
@@ -367,6 +381,18 @@ def diagnostics(result):
         'cv_groups': result.cv_groups,
         'correlations': result.correlations,
         'screening': result.screening(),
+    }
+
+
+def search_record(search):
+    top = search.candidates.head(10)
+    return {
+        'forms_compared': len(search.candidates),
+        'pairs': search.pairs,
+        'chosen': model_search.describe(search.chosen),
+        'nested_cv_rmse': search.nested_cv_rmse,
+        'best': [{'model': row.formula, 'cv_rmse': row.cv_rmse, 'cv_se': row.cv_se, 'r2': row.r2,
+                  'qualifies': row.qualifies} for row in top.itertuples()],
     }
 
 

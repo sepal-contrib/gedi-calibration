@@ -2,6 +2,7 @@ import asyncio
 from dataclasses import replace
 from pathlib import Path
 
+import pandas as pd
 import solara
 from pysepal.scripts.filesystem import LocalFileSystem
 from pysepal.solara.components.inputs.file_input import FileInputComponent
@@ -11,10 +12,12 @@ from pysepal.solara.notifications import use_notifications
 from component.message import msg
 from component.model.state_manager import app_state
 from component.parameter import TRANSFORMS
-from component.scripts import pipeline, shots
+from component.scripts import model_search, pipeline, shots
 from component.scripts.model import Predictor, TooFewPairs
 from component.widget import layers
 from component.widget.task import use_step_task
+
+SHOWN_FORMS = 8
 
 
 @solara.component
@@ -53,6 +56,7 @@ def CalibrationSection(sepal_map):
         TaskButtonComponent(label=msg('calibration.calibrate'), **button,
                             external_busy=app_state.plots.value is None, small=True, block=True)
         CalibrationSummary()
+        ModelSearch()
 
 
 @solara.component
@@ -142,3 +146,62 @@ def CalibrationSummary():
     if screening['weak_coefficients']:
         solara.Warning(msg('calibration.weak', names=', '.join(screening['weak_coefficients'])), dense=True)
     solara.Markdown(msg('calibration.see_diagnostics'))
+
+
+@solara.component
+def ModelSearch():
+    calibration = app_state.calibration.value
+    notifications = use_notifications()
+
+    async def run(searched):
+        with notifications.track(msg('calibration.search.running')) as task:
+            task.step(msg('calibration.search.step'))
+            try:
+                result = await asyncio.to_thread(pipeline.search_model, searched)
+            except TooFewPairs as error:
+                raise RuntimeError(msg('calibration.too_few', detail=str(error)))
+        notifications.success(msg('calibration.search.done', forms=len(result.search.candidates)))
+        return result
+
+    def searched(result):
+        if app_state.calibration.value is not None and app_state.calibration.value.fit is result.fit:
+            app_state.calibration.value = result
+
+    _, button = use_step_task(run, searched, lambda task: task(app_state.calibration.value))
+    if calibration is None:
+        return
+    with solara.Column(gap='4px'):
+        TaskButtonComponent(label=msg('calibration.search.button'), **button, small=True, block=True)
+        if calibration.search is None:
+            solara.Markdown(msg('calibration.search.intro'))
+        else:
+            SearchResults(calibration)
+
+
+@solara.component
+def SearchResults(calibration):
+    search = calibration.search
+    in_use = calibration.fit.spec
+
+    def use(spec):
+        app_state.spec.value = spec
+        app_state.set_calibration(pipeline.refitted(calibration, spec))
+
+    shown = search.candidates[search.candidates['qualifies']].head(SHOWN_FORMS)
+    extra = search.candidates[search.candidates['spec'].isin([search.chosen, in_use]) & ~search.candidates.index.isin(shown.index)]
+    solara.Markdown(msg('calibration.search.summary', forms=len(search.candidates), pairs=search.pairs,
+                        chosen=model_search.describe(search.chosen), nested=f'{search.nested_cv_rmse:.1f}'))
+    for row in pd.concat([shown, extra]).itertuples():
+        tags = [msg('calibration.search.chosen')] * (row.spec == search.chosen)
+        tags += [msg('calibration.search.in_use')] * (row.spec == in_use)
+        tags += [msg('calibration.search.fails')] * (not row.qualifies)
+        with solara.Row(gap='8px', style='align-items: center; border-top: 1px solid rgba(128,128,128,0.25); '
+                                         'padding-top: 4px'):
+            with solara.Column(gap='0', style='flex: 1'):
+                solara.Text(row.formula, style='font-family: monospace; font-size: 0.85rem')
+                solara.Text(msg('calibration.search.scores', rank=row.Index + 1, cv_rmse=f'{row.cv_rmse:.1f}',
+                                se=f'{row.cv_se:.1f}', r2=f'{row.r2:.2f}') + ''.join(f' · {t}' for t in tags),
+                            style='font-size: 0.75rem; opacity: 0.75')
+            solara.Button(msg('calibration.search.use'), small=True, text=True, disabled=row.spec == in_use,
+                          on_click=lambda spec=row.spec: use(spec))
+    solara.Markdown(msg('calibration.search.note'))

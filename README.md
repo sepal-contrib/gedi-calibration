@@ -89,7 +89,11 @@ The right panel holds one section per step. Changing a setting clears every resu
    The quality filters apply when shots are loaded, so changing them needs no new extraction. Loading other plots
    reads the granules near them.
 3. **Calibration.** Pairs each plot with the nearest suitable shot and fits the model. By default a shot pairs with
-   one plot at most: where it is the nearest for several, the closest plot takes it and the others their next nearest. **Diagnostics**, in the drawer,
+   one plot at most: where it is the nearest for several, the closest plot takes it and the others their next nearest.
+   **Find best model** then compares every form of one to three GEDI metrics, each untransformed, square rooted or
+   logged, by grouped CV-RMSE on the same pairs. It suggests the simplest form passing the screening rules within one
+   standard error of the best, gives its error under nested cross-validation, and **Use** refits a form to the pairs.
+   **Diagnostics**, in the drawer,
    shows the coefficients against Bullock's, R² on both scales, CV-RMSE and the screening rules. **Figures**
    follows Bullock et al.'s: cross-validated predictions against the plots beside GEDI L4A's, predicted biomass over
    the footprints beside L4A's, the plots over footprint biomass in 6 km cells, and the top-height distributions of the

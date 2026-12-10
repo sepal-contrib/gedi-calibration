@@ -122,7 +122,21 @@
     "collinear": "Correlated predictors (|r| > 0.9): {pairs}",
     "weak": "Coefficients with |t| < 2: {names}",
     "see_diagnostics": "Coefficients, standard errors and the fit are under **Diagnostics** in the drawer.",
-    "beyond_extraction": "Shots are extracted within {radius} m of each plot, so the pairing distance can be at most that."
+    "beyond_extraction": "Shots are extracted within {radius} m of each plot, so the pairing distance can be at most that.",
+    "search": {
+      "button": "Find best model",
+      "intro": "Compares every model of one to three GEDI metrics, each untransformed, square rooted or logged, on these pairs, as Bullock et al. chose theirs for Paraguay. Takes up to a minute.",
+      "running": "Comparing models",
+      "step": "Cross-validating every model form, then repeating the search within each fold",
+      "done": "{forms} model forms compared",
+      "summary": "{forms} forms compared on **{pairs}** pairs. Suggested: **{chosen}**, the simplest qualifying form within one standard error of the best. Expected error on new plots (nested CV): **{nested} Mg/ha**.",
+      "scores": "#{rank} · CV-RMSE {cv_rmse} ± {se} · R² {r2}",
+      "chosen": "suggested",
+      "in_use": "in use",
+      "fails": "fails screening",
+      "use": "Use",
+      "note": "Forms qualify when every predictor's |t| is at least 2, no two predictors correlate beyond 0.9, and relative heights are at least 20 percentiles apart. Forms differing by less than a standard error fit these plots equally well: prefer the simpler, or the one you can justify. **Use** refits the form to the same pairs."
+    }
   },
   "diagnostics": {
     "empty": "Calibrate first.",
