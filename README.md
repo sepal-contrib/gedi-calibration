@@ -73,8 +73,10 @@ place of `s3://`.
 
 The right panel holds one section per step. Changing a setting clears every result computed from it.
 
-1. **Plots.** A CSV of field plots. The app guesses the columns for longitude, latitude, biomass (Mg/ha), year and plot
-   id. The region is a country code or a vector file. `data/synthetic_paraguay_nfi_plots.csv` is a test set. For an
+1. **Plots.** A CSV of field plots, chosen in the SEPAL workspace or uploaded from the computer with **Upload CSV**.
+   The app guesses the columns for longitude, latitude, biomass (Mg/ha), year and plot id. The region is a country,
+   optionally one first-level unit, or a vector file. **Load test data** loads `data/synthetic_paraguay_nfi_plots.csv` over Paraguay in one click.
+   Uploads are kept under `uploads/` in the work folder, and **Clear outputs** in Storage deletes them. For an
    NFI whose plots are clusters of subplots, give one row per subplot at its own position, with a **group** column
    naming its plot: subplots of one plot are then withheld together in cross-validation, so neighbours do not score
    each other.

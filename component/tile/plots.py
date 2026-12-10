@@ -10,10 +10,11 @@ from pysepal.solara.notifications import use_notifications
 
 from component.message import msg
 from component.model.state_manager import app_state
-from component.parameter import EXAMPLE_COUNTRY, EXAMPLE_PLOTS
-from component.scripts import boundaries, pipeline
+from component.parameter import EXAMPLE_COUNTRY, EXAMPLE_PLOTS, WORK_DIR
+from component.scripts import boundaries, pipeline, storage
 from component.widget import layers
 from component.widget.task import use_step_task
+from component.widget.upload import UploadButton
 
 OPTIONAL = ('plot_id', 'year', 'group')
 NONE = '—'
@@ -60,7 +61,12 @@ def PlotsSection(sepal_map):
     def start(task):
         task((path, columns, app_state.country.value, app_state.admin1.value, app_state.region_path.value))
 
-    _, button = use_step_task(load, loaded, start)
+    load_task, button = use_step_task(load, loaded, start)
+
+    def load_test_data():
+        select_example()
+        load_task((str(EXAMPLE_PLOTS), pipeline.guess_columns(pipeline.read_columns(EXAMPLE_PLOTS)), EXAMPLE_COUNTRY,
+                   '', ''))
     ready = bool(path) and columns is not None and all(
         getattr(columns, name) for name in ('longitude', 'latitude', 'value'))
 
@@ -68,8 +74,10 @@ def PlotsSection(sepal_map):
         solara.Text(msg('plots.file'), style='font-size: 0.8rem; opacity: 0.7')
         FileInputComponent(label=msg('plots.file'), extensions=['.csv'], value=app_state.plots_path,
                            filesystem=filesystem, initial_folder=str(Path.home()))
-        solara.Button(msg('plots.example'), icon_name='mdi-table-arrow-down', text=True, small=True,
-                      on_click=use_example, style='align-self: flex-start')
+        with solara.Row(gap='8px', style='flex-wrap: wrap; align-items: center'):
+            PlotUpload()
+            solara.Button(msg('plots.example'), icon_name='mdi-table-arrow-down', small=True, outlined=True,
+                          color='primary', on_click=load_test_data, disabled=load_task.pending)
         with solara.Row(gap='8px', style='flex-wrap: wrap'):
             if names and columns is not None:
                 for name in ('longitude', 'latitude', 'value', 'year', 'plot_id', 'group'):
@@ -84,6 +92,32 @@ def PlotsSection(sepal_map):
             if plots is not None:
                 solara.Markdown(msg('plots.summary', count=len(plots), zero=int((plots['value'] == 0).sum()),
                                     mean=f"{plots['value'].mean():.1f}"))
+
+
+@solara.component
+def PlotUpload():
+    """Uploads a plot table from the user's computer into the work folder and selects it."""
+    notifications = use_notifications()
+    picker = solara.use_memo(lambda: UploadButton(WORK_DIR / storage.UPLOAD_FOLDER, accept='.csv',
+                                                  label=msg('plots.upload')), [])
+    uploaded, set_uploaded = solara.use_state('')
+
+    def watch():
+        def changed(change):
+            if change['new']:
+                set_uploaded(change['new'])
+        picker.observe(changed, 'uploaded')
+        return lambda: picker.unobserve(changed, 'uploaded')
+
+    solara.use_effect(watch, [])
+
+    def select():
+        if uploaded:
+            app_state.plots_path.value = uploaded
+            notifications.success(msg('plots.uploaded', name=Path(uploaded).name))
+
+    solara.use_effect(select, [uploaded])
+    solara.Column(children=[picker])
 
 
 @solara.component
@@ -113,7 +147,7 @@ def AdminUnits():
         solara.Markdown(msg('plots.boundaries_failed'))
 
 
-def use_example():
+def select_example():
     app_state.plots_path.value = str(EXAMPLE_PLOTS)
     app_state.country.value = EXAMPLE_COUNTRY
     app_state.admin1.value = ''

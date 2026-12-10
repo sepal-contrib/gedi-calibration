@@ -16,6 +16,8 @@ CACHES = {
 OUTPUT_FILES = ('pairs.csv', 'footprints.csv', 'footprints.gpkg', 'calibration.json', 'agbd_*.tif', 'geostatistics', 'figures')
 #: The area model's working folder: its inputs hold the plots.
 MODEL_FOLDER = 'geostatistics'
+#: Plot tables uploaded from the user's computer.
+UPLOAD_FOLDER = 'uploads'
 
 
 @dataclass(frozen=True)
@@ -38,12 +40,12 @@ def caches(work_dir):
 
 
 def outputs(work_dir, output_dir):
-    """The usage of the outputs derived from the plots: the files the app wrote to the output folder, and the area
-    model's working folder."""
+    """The usage of the plots and what was derived from them: the files the app wrote to the output folder, the area
+    model's working folder and the uploaded plot tables."""
     output_dir = Path(output_dir)
     written = sorted(path for pattern in OUTPUT_FILES for path in output_dir.glob(pattern))
-    model = Path(work_dir) / MODEL_FOLDER
-    return _usage('outputs', [*written, *([model] if model.exists() else [])])
+    folders = [Path(work_dir) / name for name in (MODEL_FOLDER, UPLOAD_FOLDER)]
+    return _usage('outputs', [*written, *(f for f in folders if f.exists())])
 
 
 def clear(usage):

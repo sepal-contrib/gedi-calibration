@@ -38,6 +38,15 @@ def test_clearing_outputs_deletes_what_the_app_wrote_and_the_model_inputs_but_no
     assert not (work / 'geostatistics').exists() and (work / 'covariates/cci_1.tif').exists()
 
 
+def test_clearing_outputs_removes_uploaded_plot_tables(tmp_path):
+    uploaded = tmp_path / storage.UPLOAD_FOLDER / 'plots.csv'
+    write(uploaded, 10)
+
+    storage.clear(storage.outputs(tmp_path, tmp_path / 'output'))
+
+    assert not uploaded.exists()
+
+
 def write(path, size):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b'x' * size)

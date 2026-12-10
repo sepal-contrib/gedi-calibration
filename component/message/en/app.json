@@ -22,9 +22,9 @@
   },
   "plots": {
     "title": "1. Plots",
-    "description": "A CSV of field plots: coordinates in degrees, biomass in Mg/ha, and the year each was measured. The region bounds the GEDI shots read and the footprints sampled.",
+    "description": "A CSV of field plots: coordinates in degrees, biomass in Mg/ha, and the year each was measured. Choose one in your SEPAL workspace, upload one from your computer, or load test data: synthetic plots over Paraguay. The region bounds the GEDI shots read and the footprints sampled.",
     "file": "Plot table (CSV)",
-    "example": "Use example plots (synthetic, Paraguay)",
+    "example": "Load test data",
     "columns": {
       "longitude": "Longitude",
       "latitude": "Latitude",
@@ -44,7 +44,9 @@
     "region": "Reading the region",
     "loaded": "{count} plots loaded",
     "unknown_country": "No country has the code {country}.",
-    "summary": "{count} plots, {zero} with zero biomass, mean {mean} Mg/ha."
+    "summary": "{count} plots, {zero} with zero biomass, mean {mean} Mg/ha.",
+    "upload": "Upload CSV",
+    "uploaded": "{name} uploaded. Check the columns, then load the plots."
   },
   "gedi": {
     "title": "2. GEDI shots",
@@ -267,7 +269,7 @@
     "intro": "The app keeps its files under `{folder}`. Caches hold public data and only save time: a cleared cache is read again when next needed. Outputs hold the plots' biomass, so clear them before another person uses this account.",
     "caches": "Caches",
     "outputs": "Outputs",
-    "outputs_note": "The files the app wrote to the output folder (`{folder}`) and the area model's working files. Other files in that folder are left alone.",
+    "outputs_note": "The files the app wrote to the output folder (`{folder}`), the area model's working files and the plot tables uploaded to the app. Other files in that folder are left alone.",
     "usage": "{size} · {items} · {date}",
     "item": "{count} item",
     "items": "{count} items",
